@@ -8,9 +8,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+export interface SelectOption {
+  id: string;
+  name: string;
+}
+
 export interface SelectProps {
   title: string;
-  options: string[];
+  options: SelectOption[];
 }
 
 export default function SelectionDropDown({ ...props }: SelectProps) {
@@ -23,7 +28,7 @@ export default function SelectionDropDown({ ...props }: SelectProps) {
         <SelectGroup>
           <SelectLabel>{props.title}</SelectLabel>
           {props.options.map((option) => (
-            <SelectItem value={option.toLocaleLowerCase()}>{option}</SelectItem>
+            <SelectItem key={option.id} value={option.id}>{option.name}</SelectItem>
           ))}
         </SelectGroup>
       </SelectContent>

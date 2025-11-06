@@ -3,11 +3,11 @@ import SelectionDropDown, {
 } from "@/components/admin/admin-dashboard/students/select";
 
 export default async function ProgramsDropDown() {
-  const programsListData = await fetch("/api/programslist"); // Should return a list of classes
-  const programsListArr: string[] = await programsListData.json();
+  const programsListData = await fetch("/api/admin/lists/programs");
+  const programsListArr = await programsListData.json();
 
   const constructSelectProps: SelectProps = {
-    title: "Classes",
+    title: "Programs",
     options: programsListArr,
   };
 

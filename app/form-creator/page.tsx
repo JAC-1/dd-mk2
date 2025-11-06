@@ -4,9 +4,9 @@ import { FormCreator } from "@/components/forms";
 
 export default async function FormCreatorPage() {
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
+  const { data: authData, error } = await supabase.auth.getUser();
   
-  if (error || !data?.claims) {
+  if (error || !authData?.user) {
     redirect("/auth/login");
   }
 

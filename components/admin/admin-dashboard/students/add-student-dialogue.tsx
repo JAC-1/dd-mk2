@@ -11,15 +11,15 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import ClassesDropdown from "./classes-dropdown";
-import ProgramsDropdown from "./classes-dropdown";
+// import ClassesDropdown from "./classes-dropdown";
+// import ProgramsDropdown from "./classes-dropdown";
 
 export default function StudentDialogue() {
   return (
     <Dialog>
       <form className="overflow-auto max-h-[500px]">
         <DialogTrigger asChild>
-          <Button variant="outline">Add</Button>
+          <Button variant="outline">Add Student</Button>
         </DialogTrigger>
         <DialogContent className="sm:max-w-[425px] overflow-scroll max-h-[80vh]">
           <DialogHeader>

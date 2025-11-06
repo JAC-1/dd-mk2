@@ -1,34 +1,35 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import AdminSideBar from "@/components/admin/admin-dashboard/sidebar";
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  // const supabase = await createClient();
+  const supabase = await createClient();
+  const { data: authData, error } = await supabase.auth.getUser();
+  console.log(authData);
 
-  // const { data, error } = await supabase.auth.getClaims();
-  // console.log(data?.claims);
+  if (error || !authData?.user) {
+    redirect("/auth/login");
+  }
 
-  // if (error || !data?.claims || data.claims.user_role !== "admin") {
-  //   redirect("/auth/login");
-  // }
-  const data = {
-    claims: {
-      sub: "sub",
-      email: "example@example.com",
-    },
-  };
+  const userRole = authData.user.user_metadata?.role as string | undefined;
+  if (userRole !== "admin") {
+    redirect("/auth/login");
+  }
+
   return (
     <main className="grid grid-cols-[1fr,8fr]">
       <div className="flex-shrink-0">
         <AdminSideBar
-          name={data?.claims.sub || "Name"}
-          email={data?.claims.sub || "Nothing"}
+          name={"Nothing"}
+          email={authData.user.email || "Nothing"}
         />
       </div>
 
-      <div className="flex-1">{children}</div>
+      <div className="grid-cols-1">{children}</div>
     </main>
   );
 }

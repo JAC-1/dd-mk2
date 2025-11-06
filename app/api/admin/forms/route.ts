@@ -1,31 +1,27 @@
-import { authenticateUser } from "./services/auth-service";
-import { createFormRecord, getAdminByEmail, getAdminForms } from "./services/form-service";
-import { createErrorResponse, createSuccessResponse, validateCreateFormRequest } from "./services/response-helpers";
+import { authenticateUser } from "@/app/api/services/auth-service";
+import { createErrorResponse, createSuccessResponse } from "@/app/api/services/response-helpers";
+import { isAdmin } from "@/app/api/services/auth-guard";
+import { createFormRecord, getAdminForms } from "./services/form-service";
 import { CreateFormRequest } from "@/types/form";
 
 export async function POST(request: Request) {
   try {
-    // Authenticate user
     const auth = await authenticateUser();
     if ("error" in auth) {
       return createErrorResponse("Unauthorized", 401);
     }
 
-    // Get admin record
-    const adminRecord = await getAdminByEmail(auth.email);
-    if (!adminRecord) {
-      return createErrorResponse("Admin profile not found", 404);
+    if (!isAdmin(auth.userRole)) {
+      return createErrorResponse("Forbidden", 403);
     }
 
-    // Parse and validate request
     const { formType, formData }: CreateFormRequest = await request.json();
     const validationError = validateCreateFormRequest(formType, formData.title);
     if (validationError) {
       return createErrorResponse(validationError, 400);
     }
 
-    // Create form
-    const newForm = await createFormRecord(adminRecord.id, formType, formData);
+    const newForm = await createFormRecord(auth.userId, formType, formData);
 
     return createSuccessResponse(
       {
@@ -42,24 +38,27 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   try {
-    // Authenticate user
     const auth = await authenticateUser();
     if ("error" in auth) {
       return createErrorResponse("Unauthorized", 401);
     }
 
-    // Get admin record
-    const adminRecord = await getAdminByEmail(auth.email);
-    if (!adminRecord) {
-      return createSuccessResponse({ forms: [] });
+    if (!isAdmin(auth.userRole)) {
+      return createErrorResponse("Forbidden", 403);
     }
 
-    // Fetch forms
-    const userForms = await getAdminForms(adminRecord.id);
+    const userForms = await getAdminForms(auth.userId);
 
     return createSuccessResponse({ forms: userForms });
   } catch (error) {
     console.error("Error fetching forms:", error);
     return createErrorResponse("Failed to fetch forms", 500);
   }
+}
+
+function validateCreateFormRequest(formType: string, title: string) {
+  if (!formType || !title) {
+    return "Form type and title are required";
+  }
+  return null;
 }
