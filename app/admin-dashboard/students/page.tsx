@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import StudentDialogue from "@/components/admin/admin-dashboard/students/add-student-dialogue";
 
 export default function StudentPage() {
   // const supabase = await createClient();
@@ -15,7 +16,7 @@ export default function StudentPage() {
   return (
     <div>
       <h1>StudentPage</h1>
-      <Button> Add Student </Button>
+      <StudentDialogue />
     </div>
   );
 }
