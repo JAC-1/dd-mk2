@@ -1,22 +1,318 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import {
+  Users,
+  FileText,
+  CheckCircle,
+  XCircle,
+  Eye,
+  RefreshCw,
+  UserPlus,
+} from "lucide-react";
 import StudentDialogue from "@/components/admin/admin-dashboard/students/add-student-dialogue";
+import { fetchStudents } from "@/lib/api/students";
 
-export default function StudentPage() {
-  // const supabase = await createClient();
+interface Student {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  enrolledAt: string;
+  program?: {
+    id: string;
+    name: string;
+  };
+  class?: {
+    id: string;
+    name: string;
+  };
+  documentsCount: number;
+  formsCompleted: number;
+  totalForms: number;
+}
 
-  // const { data, error } = await supabase.auth.getClaims();
-  // console.log(data?.claims);
+export default function StudentsPage() {
+  const [students, setStudents] = useState<Student[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // if (error || !data?.claims || data.claims.user_role !== "admin") {
-  //   redirect("/auth/login");
-  // }
+  useEffect(() => {
+    loadStudents();
+  }, []);
 
-  // use shadcn to make a button that uses drizzle to add a new student
+  const loadStudents = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetchStudents();
+      setStudents(response.students || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load students");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
+  const getCompletionColor = (completed: number, total: number) => {
+    const percentage = total > 0 ? (completed / total) * 100 : 0;
+    if (percentage === 100) return "bg-green-500";
+    if (percentage >= 75) return "bg-yellow-500";
+    if (percentage >= 50) return "bg-orange-500";
+    return "bg-red-500";
+  };
+
+  const getStatusIcon = (completed: number, total: number) => {
+    if (total === 0) return <XCircle className="h-4 w-4 text-gray-400" />;
+    if (completed === total)
+      return <CheckCircle className="h-4 w-4 text-green-500" />;
+    return <XCircle className="h-4 w-4 text-red-500" />;
+  };
+
+  // Calculate summary stats
+  const totalStudents = students.length;
+  const totalDocuments = students.reduce(
+    (sum, student) => sum + student.documentsCount,
+    0,
+  );
+  const totalFormsCompleted = students.reduce(
+    (sum, student) => sum + student.formsCompleted,
+    0,
+  );
+  const avgFormCompletion =
+    students.length > 0
+      ? (totalFormsCompleted /
+          (students.length * Math.max(students[0]?.totalForms || 1, 1))) *
+        100
+      : 0;
 
   return (
-    <div>
-      <h1>StudentPage</h1>
-      <StudentDialogue />
+    <div className="container mx-auto py-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Students Dashboard</h1>
+          <p className="text-muted-foreground">
+            Monitor student progress and document submissions
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={loadStudents}>
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Refresh
+          </Button>
+          <StudentDialogue onStudentAdded={loadStudents} />
+        </div>
+      </div>
+
+      {/* Summary Stats */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Total Students
+            </CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{totalStudents}</div>
+            <p className="text-xs text-muted-foreground">Enrolled students</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Documents</CardTitle>
+            <FileText className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{totalDocuments}</div>
+            <p className="text-xs text-muted-foreground">Total submitted</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Forms Completed
+            </CardTitle>
+            <CheckCircle className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{totalFormsCompleted}</div>
+            <p className="text-xs text-muted-foreground">Across all students</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Avg. Completion
+            </CardTitle>
+            <CheckCircle className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {avgFormCompletion.toFixed(0)}%
+            </div>
+            <Progress value={avgFormCompletion} className="mt-2" />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Students Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Student Overview</CardTitle>
+          <CardDescription>
+            Detailed view of student enrollment and completion status
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="space-y-4">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="animate-pulse">
+                  <div className="h-16 bg-gray-200 rounded-lg"></div>
+                </div>
+              ))}
+            </div>
+          ) : error ? (
+            <div className="text-center py-8">
+              <p className="text-red-600 mb-4">{error}</p>
+              <Button onClick={loadStudents}>Try Again</Button>
+            </div>
+          ) : students.length === 0 ? (
+            <div className="text-center py-8">
+              <Users className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+              <p className="text-muted-foreground mb-4">
+                No students enrolled yet.
+              </p>
+              <StudentDialogue />
+            </div>
+          ) : (
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Program</TableHead>
+                    <TableHead>Class</TableHead>
+                    <TableHead>Enrolled</TableHead>
+                    <TableHead>Documents</TableHead>
+                    <TableHead>Forms</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {students.map((student) => (
+                    <TableRow key={student.id}>
+                      <TableCell>
+                        <div>
+                          <div className="font-medium">
+                            {student.firstName} {student.lastName}
+                          </div>
+                          {student.email && (
+                            <div className="text-sm text-muted-foreground">
+                              {student.email}
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {student.program ? (
+                          <Badge variant="secondary">
+                            {student.program.name}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground">
+                            Not assigned
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {student.class ? (
+                          <Badge variant="outline">{student.class.name}</Badge>
+                        ) : (
+                          <span className="text-muted-foreground">
+                            Not assigned
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {formatDate(student.enrolledAt)}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          {getStatusIcon(student.documentsCount, 1)}
+                          <span className="text-sm">
+                            {student.documentsCount} submitted
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            {getStatusIcon(
+                              student.formsCompleted,
+                              student.totalForms,
+                            )}
+                            <span className="text-sm">
+                              {student.formsCompleted}/{student.totalForms}{" "}
+                              completed
+                            </span>
+                          </div>
+                          {student.totalForms > 0 && (
+                            <Progress
+                              value={
+                                (student.formsCompleted / student.totalForms) *
+                                100
+                              }
+                              className="w-24 h-2"
+                            />
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Button variant="ghost" size="sm">
+                          <Eye className="h-4 w-4 mr-1" />
+                          View
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

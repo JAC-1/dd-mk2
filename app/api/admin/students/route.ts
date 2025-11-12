@@ -1,7 +1,14 @@
 import { authenticateUser } from "@/app/api/services/auth-service";
-import { createErrorResponse, createSuccessResponse } from "@/app/api/services/response-helpers";
+import {
+  createErrorResponse,
+  createSuccessResponse,
+} from "@/app/api/services/response-helpers";
 import { isAdmin } from "@/app/api/services/auth-guard";
-import { createStudent, CreateStudentRequest } from "./services";
+import {
+  createStudent,
+  CreateStudentRequest,
+  getStudentsDashboard,
+} from "./services";
 
 function validateCreateStudentRequest(data: unknown): string | null {
   if (!data || typeof data !== "object") {
@@ -42,7 +49,9 @@ export async function POST(request: Request) {
       firstName: (body as Record<string, unknown>).firstName as string,
       lastName: (body as Record<string, unknown>).lastName as string,
       email: (body as Record<string, unknown>).email as string | undefined,
-      programId: (body as Record<string, unknown>).programId as string | undefined,
+      programId: (body as Record<string, unknown>).programId as
+        | string
+        | undefined,
       classId: (body as Record<string, unknown>).classId as string | undefined,
     };
 
@@ -53,10 +62,30 @@ export async function POST(request: Request) {
         success: true,
         student: newStudent,
       },
-      201
+      201,
     );
   } catch (error) {
     console.error("Error creating student:", error);
     return createErrorResponse("Failed to create student", 500);
+  }
+}
+
+export async function GET() {
+  try {
+    const auth = await authenticateUser();
+    if ("error" in auth) {
+      return createErrorResponse("Unauthorized", 401);
+    }
+
+    if (!isAdmin(auth.userRole)) {
+      return createErrorResponse("Forbidden", 403);
+    }
+
+    const students = await getStudentsDashboard();
+
+    return createSuccessResponse({ students });
+  } catch (error) {
+    console.error("Error fetching students:", error);
+    return createErrorResponse("Failed to fetch students", 500);
   }
 }

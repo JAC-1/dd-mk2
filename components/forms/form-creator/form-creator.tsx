@@ -8,7 +8,11 @@ import { FormMetadataEditor } from "./metadata-editor";
 import { FormSectionEditor } from "./section-editor";
 import { JsonPreview } from "./json-preview";
 
-export function FormCreator() {
+interface FormCreatorProps {
+  onFormCreated?: () => void;
+}
+
+export function FormCreator({ onFormCreated }: FormCreatorProps = {}) {
   const [formType, setFormType] = useState("");
   const [formTitle, setFormTitle] = useState("");
   const [formTitleJa, setFormTitleJa] = useState("");
@@ -50,7 +54,11 @@ export function FormCreator() {
     setSections([...sections, newSection]);
   };
 
-  const updateField = (sectionIndex: number, fieldIndex: number, updates: Partial<FormField>) => {
+  const updateField = (
+    sectionIndex: number,
+    fieldIndex: number,
+    updates: Partial<FormField>,
+  ) => {
     const newSections = [...sections];
     newSections[sectionIndex].fields[fieldIndex] = {
       ...newSections[sectionIndex].fields[fieldIndex],
@@ -59,7 +67,10 @@ export function FormCreator() {
     setSections(newSections);
   };
 
-  const updateSection = (sectionIndex: number, updates: Partial<FormSection>) => {
+  const updateSection = (
+    sectionIndex: number,
+    updates: Partial<FormSection>,
+  ) => {
     const newSections = [...sections];
     newSections[sectionIndex] = {
       ...newSections[sectionIndex],
@@ -105,6 +116,9 @@ export function FormCreator() {
       setFormDescription("");
       setSections([]);
       alert("Form created successfully!");
+
+      // Call callback if provided
+      onFormCreated?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
@@ -124,7 +138,10 @@ export function FormCreator() {
 
   return (
     <div className="flex gap-6 w-full">
-      <form onSubmit={handleSubmit} className="space-y-6 w-full max-w-4xl flex-1">
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-6 w-full max-w-4xl flex-1"
+      >
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md">
             {error}
@@ -162,7 +179,12 @@ export function FormCreator() {
         </div>
 
         {/* Add Section Button */}
-        <Button type="button" variant="outline" onClick={addSection} className="w-full">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={addSection}
+          className="w-full"
+        >
           <Plus className="w-4 h-4 mr-2" />
           Add Section
         </Button>

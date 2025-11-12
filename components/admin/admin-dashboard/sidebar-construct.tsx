@@ -36,17 +36,17 @@ const data = {
     {
       title: "Students",
       url: "/admin-dashboard/students",
-      icon: IconChartBar,
+      icon: IconUsers,
     },
     {
       title: "Programs",
-      url: "#",
+      url: "/admin-dashboard/programs",
       icon: IconFolder,
     },
     {
-      title: "Team",
-      url: "#",
-      icon: IconUsers,
+      title: "Forms",
+      url: "/admin-dashboard/forms",
+      icon: IconListDetails,
     },
   ],
   navSecondary: [
