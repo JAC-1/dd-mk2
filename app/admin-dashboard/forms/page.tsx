@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { FormCreator } from "@/components/forms";
 import { fetchForms } from "@/lib/api/forms";
 import { FileText, Calendar, Eye } from "lucide-react";
+import { AnimateText } from "@/components/ui/animate-text";
 
 interface Form {
   id: string;
@@ -70,10 +71,14 @@ export default function FormsPage() {
   return (
     <div className="container mx-auto py-6">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold">Forms</h1>
-        <p className="text-muted-foreground">
-          Create and manage forms for data collection
-        </p>
+        <AnimateText>
+          <h1 className="text-3xl font-bold">Forms</h1>
+        </AnimateText>
+        <AnimateText delay={0.1}>
+          <p className="text-muted-foreground">
+            Create and manage forms for data collection
+          </p>
+        </AnimateText>
       </div>
 
       <Tabs defaultValue="list" className="w-full">

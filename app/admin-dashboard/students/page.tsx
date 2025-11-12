@@ -29,7 +29,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import StudentDialogue from "@/components/admin/admin-dashboard/students/add-student-dialogue";
-import { fetchStudents } from "@/lib/api/students";
+import { AnimateText } from "@/components/ui/animate-text";
 
 interface Student {
   id: string;
@@ -117,10 +117,14 @@ export default function StudentsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Students Dashboard</h1>
-          <p className="text-muted-foreground">
-            Monitor student progress and document submissions
-          </p>
+          <AnimateText>
+            <h1 className="text-3xl font-bold">Students Dashboard</h1>
+          </AnimateText>
+          <AnimateText delay={0.1}>
+            <p className="text-muted-foreground">
+              Monitor student progress and document submissions
+            </p>
+          </AnimateText>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button variant="outline" onClick={loadStudents}>

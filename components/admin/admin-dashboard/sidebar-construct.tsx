@@ -1,17 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  IconChartBar,
-  IconDashboard,
-  IconFolder,
-  IconHelp,
-  IconInnerShadowTop,
-  IconListDetails,
-  IconSearch,
-  IconSettings,
-  IconUsers,
-} from "@tabler/icons-react";
+import { IconInnerShadowTop, IconDashboard, IconUsers, IconFolder, IconListDetails, IconSettings, IconHelp, IconSearch } from "@tabler/icons-react";
 
 import { NavMain } from "@/components/admin/admin-dashboard/nav-main";
 import { NavSecondary } from "@/components/admin/admin-dashboard/nav-secondary";
@@ -25,6 +15,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { AnimateText } from "@/components/ui/animate-text";
 
 const data = {
   navMain: [
@@ -87,7 +78,9 @@ export function AppSidebar({ ...props }) {
             >
               <a href="#">
                 <IconInnerShadowTop className="!size-5" />
-                <span className="text-base font-semibold">Dream Docs</span>
+                <AnimateText>
+                  <span className="text-base font-semibold">Dream Docs</span>
+                </AnimateText>
               </a>
             </SidebarMenuButton>
           </SidebarMenuItem>
