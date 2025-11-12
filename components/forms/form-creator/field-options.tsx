@@ -40,7 +40,7 @@ export function FieldChoices({ choices, onChoicesChange }: FieldChoicesProps) {
   };
 
   return (
-    <div className="space-y-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
+    <div className="space-y-3 p-3 bg-muted/50 rounded-lg border border-border">
       <div className="flex items-center justify-between">
         <Label className="text-sm font-medium">Choices</Label>
         <Button
@@ -64,10 +64,10 @@ export function FieldChoices({ choices, onChoicesChange }: FieldChoicesProps) {
           choices.map((choice) => (
             <div
               key={choice.id}
-              className="bg-white border border-gray-200 rounded-lg overflow-hidden"
+              className="bg-background border border-border rounded-lg overflow-hidden"
             >
               {/* Choice Header */}
-              <div className="flex gap-2 items-center p-3">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-2 items-center p-3">
                 <Button
                   type="button"
                   variant="ghost"
@@ -122,7 +122,7 @@ export function FieldChoices({ choices, onChoicesChange }: FieldChoicesProps) {
 
               {/* Expanded Details */}
               {expandedId === choice.id && (
-                <div className="border-t border-gray-200 p-3 bg-gray-50 space-y-3">
+                <div className="border-t border-border p-3 bg-muted/30 space-y-3">
                   <div className="text-xs font-semibold text-gray-600 mb-2">
                     Additional Fields
                   </div>

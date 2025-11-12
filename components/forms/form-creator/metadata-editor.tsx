@@ -46,7 +46,7 @@ export function FormMetadataEditor({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="formTitle">Form Title *</Label>
             <Input
@@ -69,7 +69,7 @@ export function FormMetadataEditor({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="formDescription">Form Description</Label>
             <textarea

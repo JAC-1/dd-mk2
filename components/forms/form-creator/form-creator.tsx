@@ -6,7 +6,6 @@ import { FormField, FormSection } from "@/types/form";
 import { createForm } from "@/lib/api/forms";
 import { FormMetadataEditor } from "./metadata-editor";
 import { FormSectionEditor } from "./section-editor";
-import { JsonPreview } from "./json-preview";
 
 interface FormCreatorProps {
   onFormCreated?: () => void;
@@ -21,14 +20,6 @@ export function FormCreator({ onFormCreated }: FormCreatorProps = {}) {
   const [sections, setSections] = useState<FormSection[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const formPreview = {
-    title: formTitle,
-    titleJa: formTitleJa || undefined,
-    description: formDescription,
-    descriptionJa: formDescriptionJa || undefined,
-    sections,
-  };
 
   const addField = (sectionIndex: number) => {
     const newField: FormField = {
@@ -137,11 +128,10 @@ export function FormCreator({ onFormCreated }: FormCreatorProps = {}) {
   };
 
   return (
-    <div className="flex gap-6 w-full">
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-6 w-full max-w-4xl flex-1"
-      >
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-6 w-full"
+    >
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-md">
             {error}
@@ -199,9 +189,5 @@ export function FormCreator({ onFormCreated }: FormCreatorProps = {}) {
           </Button>
         </div>
       </form>
-
-      {/* JSON Preview Panel */}
-      <JsonPreview formData={formPreview} />
-    </div>
-  );
-}
+    );
+  }

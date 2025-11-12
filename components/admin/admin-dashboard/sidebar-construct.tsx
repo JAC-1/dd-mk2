@@ -77,7 +77,7 @@ export function AppSidebar({ ...props }) {
     },
   };
   return (
-    <Sidebar collapsible="offcanvas" {...props}>
+    <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
