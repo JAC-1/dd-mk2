@@ -6,7 +6,15 @@ import { CreateFormRequest } from "@/types/form";
 
 export async function POST(request: Request) {
   try {
-    const auth = await authenticateUser();
+    console.log("Starting POST /api/admin/forms");
+    console.log("Authenticating user");
+    let auth;
+    try {
+      auth = await authenticateUser();
+    } catch (authError) {
+      console.error("Authentication error:", authError);
+      return createErrorResponse("Unauthorized", 401);
+    }
     if ("error" in auth) {
       return createErrorResponse("Unauthorized", 401);
     }
@@ -15,13 +23,26 @@ export async function POST(request: Request) {
       return createErrorResponse("Forbidden", 403);
     }
 
-    const { formType, formData }: CreateFormRequest = await request.json();
+    console.log("Parsing request body");
+    let body;
+    try {
+      const bodyText = await request.text();
+      console.log("Raw body text length:", bodyText.length);
+      body = JSON.parse(bodyText);
+    } catch (parseError) {
+      console.error("Failed to parse JSON:", parseError);
+      return createErrorResponse("Invalid JSON in request body", 400);
+    }
+    const { formType, formData }: CreateFormRequest = body;
+    console.log("Parsed body:", { formType, formData: JSON.stringify(formData).slice(0, 100) });
+
     const validationError = validateCreateFormRequest(formType, formData.title);
     if (validationError) {
       return createErrorResponse(validationError, 400);
     }
 
-    const newForm = await createFormRecord(auth.userId, formType, formData);
+    console.log("Creating form record");
+    const newForm = await createFormRecord(auth.userId, auth.email, formType, formData);
 
     return createSuccessResponse(
       {

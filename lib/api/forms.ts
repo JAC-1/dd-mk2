@@ -1,7 +1,7 @@
 import { CreateFormRequest, CreateFormResponse } from "@/types/form";
 
 export async function createForm(data: CreateFormRequest): Promise<CreateFormResponse> {
-  const response = await fetch("/api/forms", {
+  const response = await fetch("/api/admin/forms", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
@@ -16,7 +16,7 @@ export async function createForm(data: CreateFormRequest): Promise<CreateFormRes
 }
 
 export async function fetchForms() {
-  const response = await fetch("/api/forms", {
+  const response = await fetch("/api/admin/forms", {
     method: "GET",
     headers: { "Content-Type": "application/json" },
   });
