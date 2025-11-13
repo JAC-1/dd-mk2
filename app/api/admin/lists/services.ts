@@ -1,8 +1,7 @@
-import { drizzle } from "drizzle-orm/postgres-js";
+import { db } from "@/app/db";
 import { classes, programs } from "@/app/db/schema";
 
 export async function getClassesList() {
-  const db = drizzle(process.env.DATABASE_URL!);
   const result = await db
     .select({ id: classes.id, name: classes.name })
     .from(classes)
@@ -21,7 +20,6 @@ export async function getClassesList() {
 }
 
 export async function getProgramsList() {
-  const db = drizzle(process.env.DATABASE_URL!);
   const result = await db
     .select({ id: programs.id, name: programs.name })
     .from(programs)

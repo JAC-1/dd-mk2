@@ -1,5 +1,5 @@
-import { drizzle } from "drizzle-orm/postgres-js";
 import { eq, count, sql } from "drizzle-orm";
+import { db } from "@/app/db";
 import { programs, classes, students } from "@/app/db/schema";
 
 export interface ProgramDashboardData {
@@ -17,8 +17,6 @@ export interface ProgramDashboardData {
 }
 
 export async function getProgramsDashboard(): Promise<ProgramDashboardData[]> {
-  const db = drizzle(process.env.DATABASE_URL!);
-
   // Get all programs
   const programsData = await db
     .select({
@@ -88,7 +86,6 @@ export async function createProgram(programData: {
   endDate?: string;
   description?: string;
 }) {
-  const db = drizzle(process.env.DATABASE_URL!);
   const result = await db
     .insert(programs)
     .values({
@@ -107,7 +104,6 @@ export async function createClass(classData: {
   gradeLevel?: string;
   description?: string;
 }) {
-  const db = drizzle(process.env.DATABASE_URL!);
   const result = await db
     .insert(classes)
     .values({
@@ -129,7 +125,6 @@ export async function updateProgram(
     description?: string;
   },
 ) {
-  const db = drizzle(process.env.DATABASE_URL!);
   const result = await db
     .update(programs)
     .set({

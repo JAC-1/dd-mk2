@@ -51,6 +51,12 @@ export const programStatus = pgEnum("program_status", [
   "in_progress",
   "finished",
 ]);
+export const documentStatus = pgEnum("document_status", [
+  "new",
+  "submitted",
+  "approved",
+  "declined",
+]);
 
 export const programs = pgTable(
   "programs",
@@ -124,7 +130,7 @@ export const documents = pgTable(
   "documents",
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
-    studentId: uuid("student_id"),
+    studentId: uuid("student_id").notNull(),
     documentType: text("document_type").notNull(),
     blobPath: text("blob_path").notNull(),
     encryptionKeyId: text("encryption_key_id"),
@@ -132,6 +138,8 @@ export const documents = pgTable(
     uploadedAt: timestamp("uploaded_at", { withTimezone: true, mode: "string" })
       .defaultNow()
       .notNull(),
+    status: documentStatus().default("new").notNull(),
+    declinedReason: text("declined_reason"),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
       .defaultNow()
       .notNull(),
@@ -149,6 +157,15 @@ export const documents = pgTable(
       "btree",
       table.documentType.asc().nullsLast().op("text_ops"),
     ),
+    index("idx_documents_status").using(
+      "btree",
+      table.status.asc().nullsLast().op("enum_ops"),
+    ),
+    foreignKey({
+      columns: [table.studentId],
+      foreignColumns: [students.id],
+      name: "documents_student_id_fkey",
+    }).onDelete("cascade"),
   ],
 );
 

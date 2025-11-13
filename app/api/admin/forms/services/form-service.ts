@@ -1,5 +1,5 @@
-import { drizzle } from "drizzle-orm/postgres-js";
 import { eq } from "drizzle-orm";
+import { db } from "@/app/db";
 import { forms, admin } from "@/app/db/schema";
 import { FormData } from "@/types/form";
 
@@ -9,8 +9,6 @@ export async function createFormRecord(
   formType: string,
   formData: FormData
 ) {
-  const db = drizzle(process.env.DATABASE_URL!);
-
   // Ensure admin exists
   await db
     .insert(admin)
@@ -32,6 +30,5 @@ export async function createFormRecord(
 }
 
 export async function getAdminForms(userId: string) {
-  const db = drizzle(process.env.DATABASE_URL!);
   return db.select().from(forms).where(eq(forms.adminId, userId));
 }

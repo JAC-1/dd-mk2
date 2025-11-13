@@ -1,5 +1,5 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import { eq, count } from "drizzle-orm";
+import { eq, count, sql } from "drizzle-orm";
+import { db } from "@/app/db";
 import {
   students,
   programs,
@@ -18,7 +18,6 @@ export interface CreateStudentRequest {
 }
 
 export async function createStudent(studentData: CreateStudentRequest) {
-  const db = drizzle(process.env.DATABASE_URL!);
   const result = await db
     .insert(students)
     .values({
@@ -52,9 +51,11 @@ export interface StudentDashboardData {
 }
 
 export async function getStudentsDashboard(): Promise<StudentDashboardData[]> {
-  const db = drizzle(process.env.DATABASE_URL!);
+  // Get total forms count once
+  const totalFormsResult = await db.select({ count: count() }).from(forms);
+  const totalForms = totalFormsResult[0]?.count || 0;
 
-  // Get all students with their program and class info
+  // Get all students with their program, class info, and counts in a single efficient query
   const studentsData = await db
     .select({
       id: students.id,
@@ -67,42 +68,27 @@ export async function getStudentsDashboard(): Promise<StudentDashboardData[]> {
       classId: students.classId,
       programName: programs.name,
       className: classes.name,
+      documentsCount: sql<number>`CAST(COUNT(DISTINCT ${documents.id}) AS INTEGER)`,
+      formsCompleted: sql<number>`CAST(COUNT(DISTINCT ${formSubmissions.id}) AS INTEGER)`,
     })
     .from(students)
     .leftJoin(programs, eq(students.programId, programs.id))
     .leftJoin(classes, eq(students.classId, classes.id))
+    .leftJoin(documents, eq(documents.studentId, students.id))
+    .leftJoin(formSubmissions, eq(formSubmissions.studentId, students.id))
+    .groupBy(
+      students.id,
+      students.firstName,
+      students.lastName,
+      students.email,
+      students.enrolledAt,
+      students.createdAt,
+      students.programId,
+      students.classId,
+      programs.name,
+      classes.name,
+    )
     .orderBy(students.createdAt);
-
-  // Get document counts for each student
-  const documentCounts = await db
-    .select({
-      studentId: documents.studentId,
-      count: count(),
-    })
-    .from(documents)
-    .groupBy(documents.studentId);
-
-  // Get form submission counts for each student
-  const formSubmissionCounts = await db
-    .select({
-      studentId: formSubmissions.studentId,
-      count: count(),
-    })
-    .from(formSubmissions)
-    .groupBy(formSubmissions.studentId);
-
-  // Get total forms count
-  const totalFormsResult = await db.select({ count: count() }).from(forms);
-
-  const totalForms = totalFormsResult[0]?.count || 0;
-
-  // Create a map for quick lookups
-  const documentCountMap = new Map(
-    documentCounts.map((d) => [d.studentId, d.count]),
-  );
-  const formSubmissionCountMap = new Map(
-    formSubmissionCounts.map((f) => [f.studentId, f.count]),
-  );
 
   return studentsData.map((student) => ({
     id: student.id,
@@ -122,8 +108,8 @@ export async function getStudentsDashboard(): Promise<StudentDashboardData[]> {
           name: student.className || "Unknown Class",
         }
       : undefined,
-    documentsCount: documentCountMap.get(student.id) || 0,
-    formsCompleted: formSubmissionCountMap.get(student.id) || 0,
+    documentsCount: student.documentsCount,
+    formsCompleted: student.formsCompleted,
     totalForms,
   }));
 }

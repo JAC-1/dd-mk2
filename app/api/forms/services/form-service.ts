@@ -1,5 +1,5 @@
-import { drizzle } from "drizzle-orm/postgres-js";
 import { eq, and } from "drizzle-orm";
+import { db } from "@/app/db";
 import { formSubmissions, forms, students } from "@/app/db/schema";
 
 export async function submitForm(
@@ -7,8 +7,6 @@ export async function submitForm(
   formId: string,
   responses: Record<string, any>
 ) {
-  const db = drizzle(process.env.DATABASE_URL!);
-
   // Find the student record by email (assuming the authenticated user email matches student email)
   const student = await db
     .select()
@@ -60,8 +58,6 @@ export async function submitForm(
 }
 
 export async function getAvailableForms(userEmail: string) {
-  const db = drizzle(process.env.DATABASE_URL!);
-
   // Find the student record by email
   const student = await db
     .select()
