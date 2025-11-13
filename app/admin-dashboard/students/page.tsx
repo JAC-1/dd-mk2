@@ -30,6 +30,12 @@ import {
 } from "lucide-react";
 import StudentDialogue from "@/components/admin/admin-dashboard/students/add-student-dialogue";
 import { AnimateText } from "@/components/ui/animate-text";
+import { fetchStudents } from "@/lib/api/students";
+
+interface SelectOption {
+  id: string;
+  name: string;
+}
 
 interface Student {
   id: string;
@@ -54,10 +60,16 @@ export default function StudentsPage() {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [programs, setPrograms] = useState<SelectOption[]>([]);
+  const [classes, setClasses] = useState<SelectOption[]>([]);
 
   useEffect(() => {
-    loadStudents();
+    loadData();
   }, []);
+
+  const loadData = async () => {
+    await Promise.all([loadStudents(), loadProgramsAndClasses()]);
+  };
 
   const loadStudents = async () => {
     try {
@@ -69,6 +81,36 @@ export default function StudentsPage() {
       setError(err instanceof Error ? err.message : "Failed to load students");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadProgramsAndClasses = async () => {
+    try {
+      console.log("Loading programs and classes in parent component...");
+      const [programsRes, classesRes] = await Promise.all([
+        fetch("/api/admin/lists/programs"),
+        fetch("/api/admin/lists/classes"),
+      ]);
+
+      console.log("Parent - Programs response:", programsRes.status, programsRes.ok);
+      if (programsRes.ok) {
+        const programsData = await programsRes.json();
+        console.log("Parent - Programs data:", programsData);
+        setPrograms(programsData);
+      } else {
+        console.error("Parent - Failed to fetch programs:", programsRes.status, await programsRes.text());
+      }
+
+      console.log("Parent - Classes response:", classesRes.status, classesRes.ok);
+      if (classesRes.ok) {
+        const classesData = await classesRes.json();
+        console.log("Parent - Classes data:", classesData);
+        setClasses(classesData);
+      } else {
+        console.error("Parent - Failed to fetch classes:", classesRes.status, await classesRes.text());
+      }
+    } catch (err) {
+      console.error("Parent - Failed to load programs and classes:", err);
     }
   };
 
@@ -131,7 +173,7 @@ export default function StudentsPage() {
             <RefreshCw className="h-4 w-4 mr-2" />
             Refresh
           </Button>
-          <StudentDialogue onStudentAdded={loadStudents} />
+          <StudentDialogue onStudentAdded={loadStudents} programs={programs} classes={classes} />
         </div>
       </div>
 
@@ -218,7 +260,7 @@ export default function StudentsPage() {
               <p className="text-muted-foreground mb-4">
                 No students enrolled yet.
               </p>
-              <StudentDialogue />
+              <StudentDialogue onStudentAdded={loadStudents} programs={programs} classes={classes} />
             </div>
           ) : (
             <div className="rounded-md border">
