@@ -21,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import type { FormData } from "@/types/form";
 
 interface Form {
   id: string;
@@ -29,6 +30,17 @@ interface Form {
   createdAt: string;
 }
 
+function parseFormData(formData: FormData | string): FormData {
+  try {
+    if (typeof formData === "string") {
+      return JSON.parse(formData);
+    }
+    return formData || ({} as FormData);
+  } catch (error) {
+    console.error("Error parsing form data", error);
+    return {} as FormData;
+  }
+}
 export default function FormsPage() {
   const [forms, setForms] = useState<Form[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,9 +55,7 @@ export default function FormsPage() {
   const loadForms = async () => {
     try {
       setLoading(true);
-function parseFormData(formData: FormData | string): FormData {
-  return typeof formData === 'string' ? JSON.parse(formData) : formData;
-}
+      // Commented out as no action´s.tream fixes.
       const response = await fetchForms();
       setForms(response.forms || []);
     } catch (err) {
@@ -141,7 +151,7 @@ function parseFormData(formData: FormData | string): FormData {
                             {parseFormData(form.formData).title}
                           </CardTitle>
                           <CardDescription className="mt-1 line-clamp-2">
-                            {form.formData.description || "No description"}
+                            {parseFormData(form.formData).description || "No description"}
                           </CardDescription>
                         </div>
                         <Badge className={getFormTypeColor(form.formType)}>
@@ -188,9 +198,7 @@ function parseFormData(formData: FormData | string): FormData {
           <DialogHeader>
             <DialogTitle>Form Preview</DialogTitle>
           </DialogHeader>
-          {selectedForm && (
-            <FormViewer formData={selectedForm.formData} />
-          )}
+          {selectedForm && <FormViewer formData={parseFormData(selectedForm.formData)} />}
         </DialogContent>
       </Dialog>
     </div>
