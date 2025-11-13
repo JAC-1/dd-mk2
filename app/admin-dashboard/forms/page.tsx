@@ -11,18 +11,21 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FormCreator } from "@/components/forms";
+import { FormCreator, FormViewer } from "@/components/forms";
 import { fetchForms } from "@/lib/api/forms";
 import { FileText, Calendar, Eye } from "lucide-react";
 import { AnimateText } from "@/components/ui/animate-text";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface Form {
   id: string;
   formType: string;
-  formData: {
-    title: string;
-    description?: string;
-  };
+  formData: FormData;
   createdAt: string;
 }
 
@@ -30,6 +33,8 @@ export default function FormsPage() {
   const [forms, setForms] = useState<Form[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedForm, setSelectedForm] = useState<Form | null>(null);
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
 
   useEffect(() => {
     loadForms();
@@ -147,7 +152,14 @@ export default function FormsPage() {
                           <Calendar className="h-4 w-4" />
                           {formatDate(form.createdAt)}
                         </div>
-                        <Button variant="ghost" size="sm">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedForm(form);
+                            setIsViewDialogOpen(true);
+                          }}
+                        >
                           <Eye className="h-4 w-4 mr-1" />
                           View
                         </Button>
@@ -167,6 +179,17 @@ export default function FormsPage() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Form Preview</DialogTitle>
+          </DialogHeader>
+          {selectedForm && (
+            <FormViewer formData={selectedForm.formData} />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
