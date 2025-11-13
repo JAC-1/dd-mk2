@@ -8,22 +8,49 @@ import {
   foreignKey,
   unique,
   jsonb,
+  pgPolicy,
+  bigint,
+  pgEnum,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
-export const admin = pgTable(
+export const appPermission = pgEnum("app_permission", [
+  "channels.delete",
+  "messages.delete",
+]);
+export const appRole = pgEnum("app_role", ["admin", "moderator"]);
+export const permission = pgEnum("permission", [
+  "create_class",
+  "edit_class",
+  "delete_class",
+  "view_grades",
+  "edit_grades",
+  "manage_students",
+  "view_documents",
+  "upload_documents",
+  "manage_users",
+  "manage_permissions",
+]);
+export const permissionType = pgEnum("permission_type", [
+  "read:students",
+  "write:students",
+  "read:forms",
+  "write:forms",
+  "manage:users",
+]);
+export const userRole = pgEnum("user_role", [
+  "student",
+  "teacher",
   "admin",
-  {
-    id: uuid().defaultRandom().primaryKey().notNull(),
-    email: text().notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
-      .defaultNow()
-      .notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [unique("admin_email_key").on(table.email)],
-);
+  "parent",
+]);
+export const programStatus = pgEnum("program_status", [
+  "planning",
+  "recruitment",
+  "document_submission",
+  "in_progress",
+  "finished",
+]);
 
 export const programs = pgTable(
   "programs",
@@ -34,6 +61,7 @@ export const programs = pgTable(
     startDate: date("start_date"),
     endDate: date("end_date"),
     description: text(),
+    status: programStatus().default("planning"),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
       .defaultNow()
       .notNull(),
@@ -121,11 +149,6 @@ export const documents = pgTable(
       "btree",
       table.documentType.asc().nullsLast().op("text_ops"),
     ),
-    foreignKey({
-      columns: [table.studentId],
-      foreignColumns: [students.id],
-      name: "documents_student_id_fkey",
-    }).onDelete("cascade"),
   ],
 );
 
@@ -151,11 +174,101 @@ export const classes = pgTable(
   ],
 );
 
+export const userRoles = pgTable(
+  "user_roles",
+  {
+    // You can use { mode: "bigint" } if numbers are exceeding js number limitations
+    id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity({
+      name: "user_roles_id_seq",
+      startWith: 1,
+      increment: 1,
+      minValue: 1,
+      maxValue: 9223372,
+      cache: 1,
+    }),
+    userId: uuid("user_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    role: userRole().default("student").notNull(),
+  },
+  (table) => [
+    index("idx_user_roles_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops"),
+    ),
+    unique("user_roles_user_id_key").on(table.userId),
+    unique("user_roles_user_id_role_key").on(table.userId, table.role),
+    pgPolicy("Allow auth admin to read user roles", {
+      as: "permissive",
+      for: "select",
+      to: ["supabase_auth_admin"],
+      using: sql`true`,
+    }),
+  ],
+);
+
+export const rolePermissions = pgTable(
+  "role_permissions",
+  {
+    // You can use { mode: "bigint" } if numbers are exceeding js number limitations
+    id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity({
+      name: "role_permissions_id_seq",
+      startWith: 1,
+      increment: 1,
+      minValue: 1,
+      maxValue: 92233720,
+      cache: 1,
+    }),
+    permission: permission().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    pgPolicy("Allow auth admin to read role permissions", {
+      as: "permissive",
+      for: "select",
+      to: ["supabase_auth_admin"],
+      using: sql`true`,
+    }),
+  ],
+);
+
+export const admin = pgTable(
+  "admin",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    email: text().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
+      .defaultNow()
+      .notNull(),
+    userId: uuid("user_id"),
+  },
+  (table) => [
+    index("idx_admin_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops"),
+    ),
+    unique("admin_email_key").on(table.email),
+    unique("admin_user_id_key").on(table.userId),
+  ],
+);
+
 export const forms = pgTable(
   "forms",
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
-    adminId: uuid("adminId"),
+    adminId: uuid(),
     formType: text("form_type").notNull(),
     formData: jsonb("form_data").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
@@ -174,11 +287,6 @@ export const forms = pgTable(
       "btree",
       table.formType.asc().nullsLast().op("text_ops"),
     ),
-    foreignKey({
-      columns: [table.adminId],
-      foreignColumns: [admin.id],
-      name: "forms_student_id_fkey",
-    }).onDelete("cascade"),
   ],
 );
 

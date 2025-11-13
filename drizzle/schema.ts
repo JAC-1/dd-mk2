@@ -38,6 +38,13 @@ export const permissionType = pgEnum("permission_type", [
   "write:forms",
   "manage:users",
 ]);
+export const programStatus = pgEnum("program_status", [
+  "planning",
+  "recruitment",
+  "document_submission",
+  "in_progress",
+  "finished",
+]);
 export const userRole = pgEnum("user_role", [
   "student",
   "teacher",
@@ -175,7 +182,7 @@ export const userRoles = pgTable(
       startWith: 1,
       increment: 1,
       minValue: 1,
-      maxValue: 9223372036854775807,
+      maxValue: 9201929183,
       cache: 1,
     }),
     userId: uuid("user_id").notNull(),
@@ -212,7 +219,7 @@ export const rolePermissions = pgTable(
       startWith: 1,
       increment: 1,
       minValue: 1,
-      maxValue: 9223372036854775807,
+      maxValue: 92233720,
       cache: 1,
     }),
     permission: permission().notNull(),

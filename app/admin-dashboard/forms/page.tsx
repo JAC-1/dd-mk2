@@ -25,7 +25,7 @@ import {
 interface Form {
   id: string;
   formType: string;
-  formData: FormData;
+  formData: FormData | string;
   createdAt: string;
 }
 
@@ -43,6 +43,9 @@ export default function FormsPage() {
   const loadForms = async () => {
     try {
       setLoading(true);
+function parseFormData(formData: FormData | string): FormData {
+  return typeof formData === 'string' ? JSON.parse(formData) : formData;
+}
       const response = await fetchForms();
       setForms(response.forms || []);
     } catch (err) {
@@ -135,7 +138,7 @@ export default function FormsPage() {
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <CardTitle className="text-base line-clamp-2">
-                            {form.formData.title}
+                            {parseFormData(form.formData).title}
                           </CardTitle>
                           <CardDescription className="mt-1 line-clamp-2">
                             {form.formData.description || "No description"}
