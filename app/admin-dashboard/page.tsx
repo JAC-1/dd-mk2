@@ -1,13 +1,13 @@
-import Link from "next/link";
+import { AnimateText } from '@/components/ui/animate-text';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { AnimateText } from "@/components/ui/animate-text";
-import { Users, FolderOpen, FileText, BarChart3 } from "lucide-react";
+} from '@/components/ui/card';
+import { BarChart3, FileText, FolderOpen, HardDrive, Users } from 'lucide-react';
+import Link from 'next/link';
 
 export default async function AdminDashboard() {
   // TODO: Fetch actual counts from database
@@ -95,7 +95,7 @@ export default async function AdminDashboard() {
         <AnimateText delay={0.2}>
           <h2 className="text-xl font-semibold mb-4">Quick Actions</h2>
         </AnimateText>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <AnimateText delay={0.3}>
             <Link href="/admin-dashboard/students">
               <Card className="cursor-pointer hover:shadow-md transition-shadow">
@@ -138,6 +138,22 @@ export default async function AdminDashboard() {
                   </CardTitle>
                   <CardDescription>
                     Design and manage forms for data collection
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            </Link>
+          </AnimateText>
+
+          <AnimateText delay={0.6}>
+            <Link href="/admin-dashboard/documents">
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <HardDrive className="h-5 w-5" />
+                    View Documents
+                  </CardTitle>
+                  <CardDescription>
+                    Browse and manage documents in storage
                   </CardDescription>
                 </CardHeader>
               </Card>

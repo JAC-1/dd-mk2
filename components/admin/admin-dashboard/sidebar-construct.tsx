@@ -1,11 +1,20 @@
-"use client";
+'use client';
 
-import * as React from "react";
-import { IconInnerShadowTop, IconDashboard, IconUsers, IconFolder, IconListDetails, IconSettings, IconHelp, IconSearch } from "@tabler/icons-react";
+import {
+  IconDashboard,
+  IconFolder,
+  IconHelp,
+  IconInnerShadowTop,
+  IconListDetails,
+  IconSearch,
+  IconSettings,
+  IconUsers,
+} from '@tabler/icons-react';
 
-import { NavMain } from "@/components/admin/admin-dashboard/nav-main";
-import { NavSecondary } from "@/components/admin/admin-dashboard/nav-secondary";
-import { NavUser } from "@/components/admin/admin-dashboard/nav-user";
+import { NavMain } from '@/components/admin/admin-dashboard/nav-main';
+import { NavSecondary } from '@/components/admin/admin-dashboard/nav-secondary';
+import { NavUser } from '@/components/admin/admin-dashboard/nav-user';
+import { AnimateText } from '@/components/ui/animate-text';
 import {
   Sidebar,
   SidebarContent,
@@ -14,46 +23,50 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@/components/ui/sidebar";
-import { AnimateText } from "@/components/ui/animate-text";
+} from '@/components/ui/sidebar';
 
 const data = {
   navMain: [
     {
-      title: "Dashboard",
-      url: "/admin-dashboard",
+      title: 'Dashboard',
+      url: '/admin-dashboard',
       icon: IconDashboard,
     },
     {
-      title: "Students",
-      url: "/admin-dashboard/students",
+      title: 'Students',
+      url: '/admin-dashboard/students',
       icon: IconUsers,
     },
     {
-      title: "Programs",
-      url: "/admin-dashboard/programs",
+      title: 'Programs',
+      url: '/admin-dashboard/programs',
       icon: IconFolder,
     },
     {
-      title: "Forms",
-      url: "/admin-dashboard/forms",
+      title: 'Forms',
+      url: '/admin-dashboard/forms',
+      icon: IconListDetails,
+    },
+    {
+      title: 'Documents',
+      url: '/admin-dashboard/documents',
       icon: IconListDetails,
     },
   ],
   navSecondary: [
     {
-      title: "Settings",
-      url: "#",
+      title: 'Settings',
+      url: '#',
       icon: IconSettings,
     },
     {
-      title: "Get Help",
-      url: "#",
+      title: 'Get Help',
+      url: '#',
       icon: IconHelp,
     },
     {
-      title: "Search",
-      url: "#",
+      title: 'Search',
+      url: '#',
       icon: IconSearch,
     },
   ],
@@ -64,7 +77,7 @@ export function AppSidebar({ ...props }) {
     user: {
       name: props.name,
       email: props.email,
-      avatar: "",
+      avatar: '',
     },
   };
   return (

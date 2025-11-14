@@ -23,15 +23,19 @@ Store ADRs in `docs/adr` (create the folder if it is missing) and cover:
 - Follow the error handling approach in `lib/api/response-helpers.ts` and `components/forms`, ensuring all submissions return structured `success`/`error` payloads.
 - For auth guards, reuse `lib/auth/require-user.ts` (or similar) instead of repeating session logic.
 
-## Testing Standards
+## UX/UI Style Guidelines
 
-- Write unit tests for business logic sitting in `lib/`, `hooks/`, and helper components under `components/forms`.
-- Add integration tests for API routes in `app/api/*` when they handle sensitive document submission flows.
-- Cover critical Admin user journeys (form creation, submission review) with E2E tests tied to `app/admin-dashboard` or `protected` routes.
+- Follow best practices when using shadcn, tailwind and theme switcher.
+- Use the `AnimateText` component to stager animate in elements or use basic tailwind animations depending on the request
+- Make all layouts responsive with tailwind. Also reference `hooks/useIsMobile.ts` and it's usage `components/ui/sidebar.ts`
+
+## Testing Standards
 
 ## Commit Messages & PR Notes
 
 - Mention `zero-trust guard` or `ENCRYPT` keywords when changes affect security or encryption.
 - Highlight any new documents, ADRs, or schemas touched in the PR description.
 
-Stick to these rules when using Cline so the AI editor aligns with the document submission mission and future encryption roadmap.
+## Agentic Coding Rules
+
+- Do not run "lint" or "npm build" automatically
