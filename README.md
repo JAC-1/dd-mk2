@@ -1,5 +1,105 @@
+# Document Delivery Dashboard
+
+A Next.js + Supabase-powered document submission workflow that emphasizes zero-trust authorization and lays the groundwork for future end-to-end encryption.
+
+The goal is to give admins and form creators a focused UI for collecting sensitive documents, validating submissions, and ensuring every server-side render re-authorizes each user before revealing protected data.
+
+## Table of Contents
+
+- [Architecture](#architecture)
+- [Local Setup](#local-setup)
+- [Security & Zero Trust](#security--zero-trust)
+- [Project Layout](#project-layout)
+- [Scripts & Quality Gates](#scripts--quality-gates)
+- [Future Work](#future-work)
+
+## Architecture
+
+- **Next.js 15 App Router** delivers the admin dashboard, form creator, and protected document flows as server components. Layouts call helper guards before composing shared UI (see `app/admin-dashboard/layout.tsx`).
+- **Supabase Auth + Drizzle ORM** manage sessions and persistence. We use `lib/supabase/server.ts` to build a fresh client per request and `lib/auth/require-user.ts` to enforce role-based access on every page.
+- **Document workflow** is centered in `app/forms`, `app/admin-dashboard`, and `components/forms`. Forms define sections/fields, admins can create programs, students, and classes, and submissions flow through API route handlers under `app/api/forms/submissions`.
+- **Shared UI primitives** (`components/ui` alongside shadcn-inspired atoms) keep layout, dialog, and form controls consistent across the app.
+
+## Local Setup
+
+1. **Clone and install**
+
+```bash
+git clone git@github.com:justin/your-repo.git
+cd dd-client-mk2
+npm install
+```
+
+2. **Environment variables** (`.env.local`)
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=<your-supabase-url>
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<your-publishable-key>
+DATABASE_URL=<your-postgres-connection>
+SUPABASE_SERVICE_ROLE_KEY=<service-role-key-if-needed>
+```
+
+- The Supabase service key is only required for server-side scripts that need elevated privileges (be cautious about where this travels).
+- `DATABASE_URL` powers the Drizzle migrations and read operations that are executed server-side.
+
+3. **Run the app**
+
+```bash
+npm run dev
+```
+
+Navigate to [http://localhost:3000](http://localhost:3000) and authenticate via the Supabase login flow.
+
+4. **Prepare the database / migrations** (optional)
+
+- If you add tables, use `drizzle-kit generate` to refresh the schema and adjust `drizzle/relations.ts` accordingly.
+
+## Security & Zero Trust
+
+- Every server-side route calls `requireUserSession` to verify the Supabase session and confirm the user’s role matches the allowed list before rendering.
+- No client component assumes persistent authentication; they rely on the parent server component successfully running the guard first.
+- The plan for end-to-end encryption introduces metadata-only documents, meaning the server never stores plaintext payloads—only encrypted blobs and the keys needed to fetch them. Keep watch for the future `lib/encryption` layer that will own key rotations, encryption metadata, and the submission validation pipeline.
+- All admin users are scoped to the `admin` role inside Supabase metadata, so the same guard can be reused for future restricted sections (forms, programs, students, submissions).
+
+## Project Layout
+
+```
+app/
+  admin-dashboard/    # Dashboard sections (classes, forms, programs, students)
+  form-creator/       # UI for building schematic form definitions
+  auth/               # Confirmation/login flows
+  api/                # Route handlers for admin/forms, submissions, programs, students
+components/
+  forms/              # Reusable form builder/viewer components
+  admin/              # Navigation, dialogs, and cards for the dashboard
+  ui/                 # Generic UI primitives (sidebar, buttons, dialogs)
+lib/
+  auth/               # Shared guards (require-user)
+  supabase/           # Server Supabase client & helpers
+  api/                # Fetch wrappers (future)
+hooks/                # Client hooks (e.g., use-mobile)
+drizzle/              # Schema + relations tracked with drizzle-kit
+types/                # Shared types for forms/submissions
+```
+
+## Scripts & Quality Gates
+
+```bash
+npm run dev    # Start the development server (Turbopack)
+npm run build  # Run Next.js production build
+npm run lint   # ESLint across your workspace
+```
+
+You can add `npm run lint -- --fix` for auto-fixable problems, but avoid committing `.next` or generated JS files to version control—they should stay out of ESLint check paths via `.eslintignore`.
+
+## Future Work
+
+- **Document encryption**: Add `lib/encryption` to manage metadata, keys, and the eventual client-side encryption helpers so submissions never reach the server in plaintext.
+- **Submission viewer**: Build a dedicated admin view under `app/admin-dashboard/forms` or `/documents` where each encrypted submission can be inspected after fetching the key.
+- **Automation**: Create GitHub Actions that run `npm run lint` and `npm run build`, ensuring every push keeps the zero-trust guarantee intact.
+- **Developer onboarding**: Update this README with architecture diagrams or a short explainer video once the encryption layer is done.
 <a href="https://demo-nextjs-with-supabase.vercel.app/">
-  <img alt="Next.js and Supabase Starter Kit - the fastest way to build apps with Next.js and Supabase" src="https://demo-nextjs-with-supabase.vercel.app/opengraph-image.png">
+<img alt="Next.js and Supabase Starter Kit - the fastest way to build apps with Next.js and Supabase" src="https://demo-nextjs-with-supabase.vercel.app/opengraph-image.png">
   <h1 align="center">Next.js and Supabase Starter Kit</h1>
 </a>
 
@@ -75,16 +175,17 @@ If you wish to just develop locally and not deploy to Vercel, [follow the steps 
 
 4. Rename `.env.example` to `.env.local` and update the following:
 
-  ```env
-  NEXT_PUBLIC_SUPABASE_URL=[INSERT SUPABASE PROJECT URL]
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=[INSERT SUPABASE PROJECT API PUBLISHABLE OR ANON KEY]
-  ```
-  > [!NOTE]
-  > This example uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which refers to Supabase's new **publishable** key format.
-  > Both legacy **anon** keys and new **publishable** keys can be used with this variable name during the transition period. Supabase's dashboard may show `NEXT_PUBLIC_SUPABASE_ANON_KEY`; its value can be used in this example.
-  > See the [full announcement](https://github.com/orgs/supabase/discussions/29260) for more information.
+```env
+NEXT_PUBLIC_SUPABASE_URL=[INSERT SUPABASE PROJECT URL]
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=[INSERT SUPABASE PROJECT API PUBLISHABLE OR ANON KEY]
+```
 
-  Both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/_?showConnect=true)
+> [!NOTE]
+> This example uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which refers to Supabase's new **publishable** key format.
+> Both legacy **anon** keys and new **publishable** keys can be used with this variable name during the transition period. Supabase's dashboard may show `NEXT_PUBLIC_SUPABASE_ANON_KEY`; its value can be used in this example.
+> See the [full announcement](https://github.com/orgs/supabase/discussions/29260) for more information.
+
+Both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/\_?showConnect=true)
 
 5. You can now run the Next.js local development server:
 
