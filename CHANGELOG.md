@@ -1,0 +1,102 @@
+# Changelog
+
+## [2025-12-11] - Fixed document viewing and downloading functionality
+- **Task**: Resolved issues with document viewing and downloading by fixing path resolution, signed URL handling, and iframe display restrictions.
+- **Files Modified**:
+  - `dd-mk2/app/api/documents/[id]/view/route.ts` (fixed path handling, signed URL extraction, JSON response)
+  - `dd-mk2/app/api/documents/[id]/download/route.ts` (improved content type detection)
+  - `dd-mk2/components/admin/admin-dashboard/documents/document-viewer-dialog.tsx` (updated to handle JSON response, removed sandbox restrictions)
+- **Notes**:
+  - **Path Resolution**: Fixed blobPath handling by stripping 'Documents/' prefix to match Supabase storage structure
+  - **Signed URL Handling**: Corrected extraction from Supabase's nested response structure (`data.signedUrl`)
+  - **API Response**: Changed from 302 redirect to JSON response with signed URL for direct client access
+  - **Client Updates**: Modified DocumentViewerDialog to receive signed URL and set iframe src directly
+  - **Iframe Security**: Removed restrictive sandbox attribute that prevented external content loading
+  - **Content Type**: Improved MIME type detection using Blob.type property instead of extension guessing
+  - **Security**: Cleaned up debug logs that exposed sensitive URLs and paths
+
+## [2025-12-11] - Comprehensive document viewer dialog improvements
+- **Task**: Enhanced document viewer dialog with improved responsiveness, better mobile/tablet experience, Gestalt design principles, and fixed scrolling issues across all device sizes.
+- **Files Modified**:
+  - `dd-mk2/components/admin/admin-dashboard/documents/document-viewer-dialog.tsx`
+- **Notes**:
+  - **Responsive Design**: Updated breakpoints (mobile/tablet stacked, desktop side-by-side) and sizing for all screen sizes
+  - **Mobile/Tablet Fixes**: Added proper scrolling with fixed header and scrollable content area
+  - **Visual Design**: Implemented Gestalt principles with grouped information sections, better typography hierarchy, and improved spacing
+  - **Accessibility**: Fixed color contrast using theme-aware colors (`text-foreground`, `text-muted-foreground`)
+  - **Layout**: Enhanced grid system with proper height utilization and gap management across breakpoints
+  - **User Experience**: Status badges now have clear separation from labels, buttons are properly sized across devices
+
+## [2025-12-11] - Reverted AnimatedText to original text prop implementation
+- **Task**: Restored AnimatedText component to use text prop instead of children, fixing text display issues. Updated all usages back to text prop for headings and paragraphs, removed AnimateText from non-text elements.
+- **Files Modified**:
+  - `dd-mk2/components/ui/animated-text.tsx` (reverted to original)
+  - `dd-mk2/app/page.tsx` (updated to use text prop)
+  - `dd-mk2/components/login-form.tsx` (updated to use text prop)
+  - `dd-mk2/app/admin-dashboard/page.tsx` (updated headings and removed from Cards)
+  - `dd-mk2/app/admin-dashboard/documents/page.tsx` (updated to use text prop)
+  - `dd-mk2/app/admin-dashboard/forms/page.tsx` (updated to use text prop)
+- **Notes**:
+  - Original component uses text: string prop for rendering text content.
+  - Animations work correctly for text elements.
+  - Non-text elements like Cards are not animated to avoid issues.
+
+## [2025-12-11] - Simplified AnimatedText component for better flexibility
+- **Task**: Removed outer tag and className from AnimatedText, making it a pure animation wrapper for children. Updated all usages to apply classes directly to child elements.
+- **Files Modified**:
+  - `dd-mk2/components/ui/animated-text.tsx` (simplified to motion.span wrapper)
+  - `dd-mk2/app/admin-dashboard/page.tsx` (usages already correct)
+  - `dd-mk2/app/admin-dashboard/documents/page.tsx` (usages already correct)
+  - `dd-mk2/app/admin-dashboard/forms/page.tsx` (usages already correct)
+- **Notes**:
+  - Component now animates any children without adding extra DOM elements.
+  - All existing usages work as they apply classes to inner elements.
+
+## [2025-12-11] - Updated AnimatedText component and login styling
+- **Task**: Modified AnimatedText to use children prop for flexibility, and changed login button to a Card style matching admin dashboard quick actions.
+- **Files Modified**:
+  - `dd-mk2/components/ui/animated-text.tsx` (changed from text prop to children)
+  - `dd-mk2/app/page.tsx` (updated to use Card for login)
+- **Notes**:
+  - AnimatedText now supports arbitrary content with animation.
+  - Login now uses Card component for consistent UI.
+
+## [2025-12-11] - Added bilingual login button to landing page
+- **Task**: Added a login button with Japanese and English text ("Login / ログイン") to the landing page, linking to /auth/login for user authentication.
+- **Files Modified**:
+  - `dd-mk2/app/page.tsx` (added animated login button below subtitle)
+- **Notes**:
+  - Button styled as primary using shadcn classes, animated with AnimateText for elegant fade-in.
+  - Positioned centrally below the subtitle for industry-standard call-to-action placement.
+
+## [2025-12-11] - Created generic landing page
+- **Task**: Built a simple landing page for the root route featuring animated "Dream Docs" text using AnimateText, copyright notice, and a quiet help button in the top right for future functionality.
+- **Files Modified**:
+  - `dd-mk2/app/page.tsx` (replaced Next.js starter template with custom landing page)
+- **Notes**:
+  - Styled with container and centering similar to admin dashboard.
+  - Fade-in animation for title and subtitle.
+  - Help button positioned absolutely in top right.
+
+## [2025-12-11] - Updated admin dashboard to display actual database counts
+- **Task**: Replaced hardcoded zeros in the admin dashboard with real-time counts from the database for students, programs, forms, and submissions. Used Promise.all to minimize DB queries.
+- **Files Modified**:
+  - `dd-mk2/app/admin-dashboard/page.tsx` (added database queries for counts)
+- **Notes**:
+  - Queries run in parallel for efficiency.
+  - Counts are fetched server-side in the component.
+
+## [2025-12-11] - Implemented secure document viewing and downloading API
+- **Task**: Added server-side functions for downloading documents from Supabase safely, with initial support for unencrypted files. Created API routes for viewing and downloading documents by ID, ensuring blob paths are not exposed.
+- **Files Modified**:
+  - `dd-mk2/app/api/documents/[id]/view/route.ts` (created)
+  - `dd-mk2/app/api/documents/[id]/download/route.ts` (created)
+  - `dd-mk2/lib/api/documents.ts` (updated with viewDocument and downloadDocument functions)
+  - `dd-mk2/components/admin/admin-dashboard/documents/document-viewer-dialog.tsx` (updated to use new view API)
+  - `dd-mk2/app/admin-dashboard/documents/page.tsx` (wired download button to new API)
+- **Notes**:
+  - APIs authenticate users and restrict to admins for now; expand to allow students to access their own documents later.
+  - Content types handled for PDFs and images (PNG, JPG, JPEG).
+  - Download route includes attachment headers; view route streams blob for iframe display.
+  - Build passes successfully; test with sample documents.
+  - Pending: Implement encryption/decryption for encrypted documents, expand permissions, and add error handling in UI.
