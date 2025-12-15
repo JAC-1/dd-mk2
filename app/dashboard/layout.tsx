@@ -1,3 +1,4 @@
+import { LogoutButton } from '@/components/logout-button';
 import { requireUserSession } from '@/lib/auth/require-user';
 
 export default async function DashboardLayout({
@@ -5,11 +6,11 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // Require student role authentication
-  await requireUserSession(['student']);
+  // Require student or parent role authentication
+  await requireUserSession(["student", "parent"]);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col relative">
       {/* Header with Guide and Help buttons */}
       <header className="flex justify-end items-center p-4">
         <div className="flex gap-2">
@@ -27,12 +28,17 @@ export default async function DashboardLayout({
         {children}
       </main>
 
-      {/* Footer with copyright */}
-      <footer className="w-full text-center py-8 text-sm text-muted-foreground">
-        <p>
-          &copy; {new Date().getFullYear()} Dream Docs. All rights
-          reserved.
-        </p>
+      {/* Footer with copyright and logout */}
+      <footer className="w-full py-8">
+        <div className="flex justify-between items-center px-6">
+          <div>
+            <LogoutButton />
+          </div>
+          <p className="text-sm text-muted-foreground">
+            &copy; {new Date().getFullYear()} Dream Docs. All rights
+            reserved.
+          </p>
+        </div>
       </footer>
     </div>
   );

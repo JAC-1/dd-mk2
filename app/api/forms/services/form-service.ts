@@ -1,6 +1,14 @@
-import { eq, and } from "drizzle-orm";
 import { db } from "@/app/db";
 import { formSubmissions, forms, students } from "@/app/db/schema";
+import { FormData } from "@/types/form";
+import { and, eq } from "drizzle-orm";
+
+export interface FormWithData {
+  id: string;
+  formType: string;
+  formData: FormData;
+  createdAt: string;
+}
 
 export async function submitForm(
   studentEmail: string,
@@ -92,3 +100,65 @@ export async function getAvailableForms(userEmail: string) {
   return allForms.filter(form => !submittedFormIds.has(form.id));
 }
 
+export async function getFormById(formId: string): Promise<FormWithData | null> {
+  const result = await db
+    .select({
+      id: forms.id,
+      formType: forms.formType,
+      formData: forms.formData,
+      createdAt: forms.createdAt,
+    })
+    .from(forms)
+    .where(eq(forms.id, formId))
+    .limit(1);
+
+  if (result.length === 0) {
+    return null;
+  }
+
+  return result[0] as FormWithData;
+}
+
+export async function checkFormAccess(
+  userEmail: string,
+  formId: string
+): Promise<{ hasAccess: boolean; alreadySubmitted: boolean }> {
+  // Find the student record by email
+  const student = await db
+    .select()
+    .from(students)
+    .where(eq(students.email, userEmail))
+    .limit(1);
+
+  if (student.length === 0) {
+    return { hasAccess: false, alreadySubmitted: false };
+  }
+
+  // Check if the form exists
+  const form = await db
+    .select()
+    .from(forms)
+    .where(eq(forms.id, formId))
+    .limit(1);
+
+  if (form.length === 0) {
+    return { hasAccess: false, alreadySubmitted: false };
+  }
+
+  // Check if student already submitted this form
+  const existingSubmission = await db
+    .select()
+    .from(formSubmissions)
+    .where(
+      and(
+        eq(formSubmissions.formId, formId),
+        eq(formSubmissions.studentId, student[0].id)
+      )
+    )
+    .limit(1);
+
+  return {
+    hasAccess: true,
+    alreadySubmitted: existingSubmission.length > 0,
+  };
+}
