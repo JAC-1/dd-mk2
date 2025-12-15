@@ -1,3 +1,4 @@
+import { getRoleHomePath } from "@/lib/auth/role-home";
 import { createClient } from "@/lib/supabase/server";
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
@@ -17,8 +18,19 @@ export async function GET(request: NextRequest) {
       token_hash,
     });
     if (!error) {
-      // redirect user to specified redirect URL or root of app
-      redirect("/protected");
+      const { data: authData } = await supabase.auth.getUser();
+      const role = authData?.user?.user_metadata?.role as string | undefined;
+
+      // Only allow relative internal redirects.
+      const safeNext = next.startsWith("/") ? next : "/";
+      const roleHome = getRoleHomePath(role);
+
+      // If `next` is root (or auth), send to role home.
+      if (safeNext === "/" || safeNext.startsWith("/auth")) {
+        redirect(roleHome);
+      }
+
+      redirect(safeNext);
     } else {
       // redirect the user to an error page with some instructions
       redirect(`/auth/error?error=${error?.message}`);

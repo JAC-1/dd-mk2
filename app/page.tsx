@@ -1,8 +1,19 @@
 import AnimatedText from "@/components/ui/animated-text";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { getRoleHomePath } from "@/lib/auth/role-home";
+import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
-export default function Home() {
+export default async function Home() {
+    const supabase = await createClient();
+    const { data: authData } = await supabase.auth.getUser();
+
+    if (authData?.user) {
+        const role = authData.user.user_metadata?.role as string | undefined;
+        redirect(getRoleHomePath(role));
+    }
+
     return (
         <div className="min-h-screen flex flex-col">
             {/* Help button in top right */}

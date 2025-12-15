@@ -1,9 +1,9 @@
+import { isAdmin } from "@/app/api/services/auth-guard";
 import { authenticateUser } from "@/app/api/services/auth-service";
 import {
   createErrorResponse,
   createSuccessResponse,
 } from "@/app/api/services/response-helpers";
-import { isAdmin } from "@/app/api/services/auth-guard";
 import {
   createStudent,
   CreateStudentRequest,
@@ -15,7 +15,7 @@ function validateCreateStudentRequest(data: unknown): string | null {
     return "Request body must be a valid object";
   }
 
-  const { firstName, lastName } = data as Record<string, unknown>;
+  const { firstName, lastName, email } = data as Record<string, unknown>;
 
   if (!firstName || typeof firstName !== "string" || firstName.trim() === "") {
     return "firstName is required and must be a non-empty string";
@@ -23,6 +23,15 @@ function validateCreateStudentRequest(data: unknown): string | null {
 
   if (!lastName || typeof lastName !== "string" || lastName.trim() === "") {
     return "lastName is required and must be a non-empty string";
+  }
+
+  if (email !== undefined && email !== null) {
+    if (typeof email !== "string") {
+      return "email must be a string";
+    }
+    if (email.trim() === "") {
+      return "email must be a non-empty string";
+    }
   }
 
   return null;
@@ -66,7 +75,10 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     console.error("Error creating student:", error);
-    return createErrorResponse("Failed to create student", 500);
+    return createErrorResponse(
+      error instanceof Error ? error.message : "Failed to create student",
+      500,
+    );
   }
 }
 

@@ -1,13 +1,15 @@
-import { eq, count, sql } from "drizzle-orm";
 import { db } from "@/app/db";
 import {
-  students,
-  programs,
   classes,
   documents,
   forms,
   formSubmissions,
+  programs,
+  students,
+  userRoles,
 } from "@/app/db/schema";
+import { provisionStudentAuthUser } from "@/lib/auth/provision-student";
+import { count, eq, sql } from "drizzle-orm";
 
 export interface CreateStudentRequest {
   firstName: string;
@@ -18,17 +20,44 @@ export interface CreateStudentRequest {
 }
 
 export async function createStudent(studentData: CreateStudentRequest) {
-  const result = await db
-    .insert(students)
-    .values({
-      firstName: studentData.firstName,
-      lastName: studentData.lastName,
-      email: studentData.email || null,
-      programId: studentData.programId || null,
-      classId: studentData.classId || null,
-    })
-    .returning();
-  return result[0];
+  const email = studentData.email?.trim() || undefined;
+
+  // If an email is provided, provision/ensure a Supabase Auth identity exists.
+  const provisioned = email
+    ? await provisionStudentAuthUser({
+        email,
+        firstName: studentData.firstName,
+        lastName: studentData.lastName,
+      })
+    : null;
+
+  return db.transaction(async (tx) => {
+    const result = await tx
+      .insert(students)
+      .values({
+        userId: provisioned?.userId || null,
+        firstName: studentData.firstName,
+        lastName: studentData.lastName,
+        email: email || null,
+        programId: studentData.programId || null,
+        classId: studentData.classId || null,
+      })
+      .returning();
+
+    const student = result[0];
+
+    if (provisioned?.userId) {
+      await tx
+        .insert(userRoles)
+        .values({
+          userId: provisioned.userId,
+          role: "student",
+        })
+        .onConflictDoNothing();
+    }
+
+    return student;
+  });
 }
 
 export interface StudentDashboardData {

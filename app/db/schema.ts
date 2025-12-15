@@ -1,18 +1,18 @@
-import {
-  pgTable,
-  index,
-  uuid,
-  text,
-  date,
-  timestamp,
-  foreignKey,
-  unique,
-  jsonb,
-  pgPolicy,
-  bigint,
-  pgEnum,
-} from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import {
+  bigint,
+  date,
+  foreignKey,
+  index,
+  jsonb,
+  pgEnum,
+  pgPolicy,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 export const appPermission = pgEnum("app_permission", [
   "channels.delete",
@@ -87,6 +87,7 @@ export const students = pgTable(
   "students",
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
+    userId: uuid("user_id"),
     firstName: text("first_name").notNull(),
     lastName: text("last_name").notNull(),
     email: text(),
@@ -104,6 +105,10 @@ export const students = pgTable(
       .notNull(),
   },
   (table) => [
+    index("idx_students_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops"),
+    ),
     index("idx_students_class_id").using(
       "btree",
       table.classId.asc().nullsLast().op("uuid_ops"),
@@ -123,6 +128,7 @@ export const students = pgTable(
       name: "students_program_id_fkey",
     }).onDelete("set null"),
     unique("students_email_key").on(table.email),
+    unique("students_user_id_key").on(table.userId),
   ],
 );
 

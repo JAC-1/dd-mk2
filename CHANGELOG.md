@@ -1,3 +1,7 @@
+## Unreleased
+
+- When creating a student with an email, the API now provisions/invites a corresponding Supabase Auth user and links it via `students.user_id` (zero-trust identity binding).
+
 # Changelog
 
 ## [2025-12-11] - Fixed document viewing and downloading functionality
