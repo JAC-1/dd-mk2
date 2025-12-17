@@ -3,6 +3,7 @@ import {
   getFormById,
 } from "@/app/api/forms/services/form-service";
 import { FormRenderer } from "@/components/forms/form-renderer";
+import { AnimateText } from "@/components/ui/animate-text";
 import { Button } from "@/components/ui/button";
 import { requireUserSession } from "@/lib/auth/require-user";
 import { ArrowLeft } from "lucide-react";
@@ -28,7 +29,7 @@ export default async function FormPage({ params }: FormPageProps) {
 
   if (!accessCheck.hasAccess) {
     return (
-      <div className="container mx-auto px-6 py-8">
+      <div className="container mx-auto px-6 py-8 animate-in fade-in-0 slide-in-from-bottom-2 duration-500">
         <div className="max-w-2xl mx-auto text-center">
           <h1 className="text-2xl font-bold mb-4">Form Not Found</h1>
           <p className="text-muted-foreground mb-6">
@@ -48,7 +49,7 @@ export default async function FormPage({ params }: FormPageProps) {
 
   if (accessCheck.alreadySubmitted) {
     return (
-      <div className="container mx-auto px-6 py-8">
+      <div className="container mx-auto px-6 py-8 animate-in fade-in-0 slide-in-from-bottom-2 duration-500">
         <div className="max-w-2xl mx-auto text-center">
           <h1 className="text-2xl font-bold mb-4">Already Submitted</h1>
           <p className="text-muted-foreground mb-6">
@@ -71,7 +72,7 @@ export default async function FormPage({ params }: FormPageProps) {
 
   if (!form) {
     return (
-      <div className="container mx-auto px-6 py-8">
+      <div className="container mx-auto px-6 py-8 animate-in fade-in-0 slide-in-from-bottom-2 duration-500">
         <div className="max-w-2xl mx-auto text-center">
           <h1 className="text-2xl font-bold mb-4">Form Not Found</h1>
           <p className="text-muted-foreground mb-6">
@@ -89,7 +90,7 @@ export default async function FormPage({ params }: FormPageProps) {
   }
 
   return (
-    <div className="container mx-auto px-6 py-8">
+    <div className="container mx-auto px-6 py-8 animate-in fade-in-0 slide-in-from-bottom-2 duration-500">
       {/* Back button */}
       <div className="mb-6">
         <Link href="/dashboard">
@@ -98,6 +99,19 @@ export default async function FormPage({ params }: FormPageProps) {
             Back to Dashboard
           </Button>
         </Link>
+      </div>
+
+      <div className="mb-6">
+        <AnimateText>
+          <h1 className="text-3xl font-bold mb-2">
+            {form.formData.titleJa || form.formData.title}
+          </h1>
+        </AnimateText>
+        <AnimateText delay={0.08}>
+          <p className="text-muted-foreground">
+            {form.formData.descriptionJa || form.formData.description}
+          </p>
+        </AnimateText>
       </div>
 
       {/* Form renderer */}

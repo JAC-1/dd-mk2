@@ -2,6 +2,25 @@
 
 - When creating a student with an email, the API now provisions/invites a corresponding Supabase Auth user and links it via `students.user_id` (zero-trust identity binding).
 
+## [2025-12-15] - Implemented student/parent form display and submission
+- **Task**: Built out the form display feature allowing students and parents to view and submit forms from the dashboard.
+- **Files Created**:
+  - `app/api/forms/[formId]/route.ts` (API endpoint for fetching single form by ID with auth guard)
+  - `app/dashboard/forms/[formId]/page.tsx` (Form display page with access control)
+  - `components/forms/form-renderer/form-renderer.tsx` (Interactive form component with input fields)
+  - `components/forms/form-renderer/index.ts` (Component export)
+- **Files Modified**:
+  - `app/api/forms/services/form-service.ts` (added `getFormById` and `checkFormAccess` functions)
+  - `app/dashboard/layout.tsx` (updated auth guard to include both "student" and "parent" roles)
+  - `app/dashboard/page.tsx` (added clickable form cards with Link navigation, success message on submission)
+- **Notes**:
+  - **Form Renderer**: Supports all field types (shortanswer, longanswer, checkboxes, dropdown) with Japanese/English labels
+  - **Validation**: Required field validation with inline error messages
+  - **Auth Guards**: Both page and API routes validate student/parent roles
+  - **Access Control**: Checks if user has access to form and prevents duplicate submissions
+  - **UX Improvements**: Success banner after submission, hover states on cards, back navigation
+  - **Responsive Design**: Form layout works across all device sizes
+
 # Changelog
 
 ## [2025-12-11] - Fixed document viewing and downloading functionality

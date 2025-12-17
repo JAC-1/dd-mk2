@@ -1,17 +1,72 @@
 import { getAvailableForms as getAvailableFormsForEmail } from "@/app/api/forms/services/form-service";
+import { AnimateText } from "@/components/ui/animate-text";
+import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { documentTypes } from "@/lib/document-types";
 import { createClient } from "@/lib/supabase/server";
+import type { DocumentStatus } from "@/types/document";
+import type { FormData } from "@/types/form";
+import {
+  ArrowRight,
+  Badge,
+  BadgeAlert,
+  BadgeCheck,
+  CircleDashed,
+  FileText,
+  Upload,
+} from "lucide-react";
 import Link from "next/link";
 
-interface FormData {
+type AvailableForm = {
   id: string;
   formType: string;
-  formData: {
-    title: string;
-    titleJa?: string;
-    description: string;
-  };
-}
+  formData: FormData;
+  createdAt: string;
+};
+
+const mockDocumentStatuses: DocumentStatus[] = [
+  {
+    taskLabel: "Family_Photos",
+    status: "in_progress",
+    uploadedFiles: 1,
+    requiredFiles: 3,
+  },
+  {
+    taskLabel: "Personal_Information_Waiver",
+    status: "submitted",
+    uploadedFiles: 1,
+    requiredFiles: 1,
+    lastUploaded: "2024-01-15",
+  },
+  {
+    taskLabel: "Study_Abroad_Application",
+    status: "not_started",
+    uploadedFiles: 0,
+    requiredFiles: 1,
+  },
+  {
+    taskLabel: "Study_Abroad_Agreement",
+    status: "approved",
+    uploadedFiles: 1,
+    requiredFiles: 1,
+    lastUploaded: "2024-01-10",
+  },
+  {
+    taskLabel: "Why_Study_In_Canada",
+    status: "declined",
+    uploadedFiles: 1,
+    requiredFiles: 1,
+    lastUploaded: "2024-01-12",
+  },
+];
 
 interface DashboardPageProps {
   searchParams: Promise<{ submitted?: string }>;
@@ -34,10 +89,83 @@ export default async function DashboardPage({
   // Fetch available forms for this student
   const availableForms = (await getAvailableFormsForEmail(
     userEmail || ""
-  )) as FormData[];
+  )) as AvailableForm[];
+
+  const previewCount = 5;
+  const previewForms = availableForms.slice(0, previewCount);
+  const previewDocuments = documentTypes.slice(0, previewCount);
+
+  const getDocumentStatus = (taskLabel: string): DocumentStatus => {
+    return (
+      mockDocumentStatuses.find((s) => s.taskLabel === taskLabel) || {
+        taskLabel,
+        status: "not_started",
+        uploadedFiles: 0,
+        requiredFiles: 1,
+      }
+    );
+  };
+
+  const getStatusMeta = (status: DocumentStatus["status"]) => {
+    switch (status) {
+      case "approved":
+        return {
+          icon: <BadgeCheck className="h-5 w-5 text-emerald-700" />,
+          pillClass: "bg-emerald-100 border border-emerald-200",
+        };
+      case "submitted":
+        return {
+          icon: <Badge className="h-5 w-5 text-amber-700" />,
+          pillClass: "bg-amber-100 border border-amber-200",
+        };
+      case "declined":
+        return {
+          icon: <BadgeAlert className="h-5 w-5 text-rose-700" />,
+          pillClass: "bg-rose-100 border border-rose-200",
+        };
+      case "in_progress":
+        return {
+          icon: <Badge className="h-5 w-5 text-amber-700" />,
+          pillClass: "bg-amber-100 border border-amber-200",
+        };
+      default:
+        return {
+          icon: <CircleDashed className="h-5 w-5 text-slate-400" />,
+          pillClass: "bg-slate-100 border border-slate-200",
+        };
+    }
+  };
+
+  const renderDocumentAction = (taskLabel: string) => {
+    const status = getDocumentStatus(taskLabel);
+    const isLocked = status.status === "submitted" || status.status === "approved";
+    const isDeclined = status.status === "declined";
+
+    const buttonClasses = isLocked
+      ? "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed"
+      : isDeclined
+        ? "bg-rose-600 text-white hover:bg-rose-700"
+        : "";
+
+    return (
+      <Button
+        asChild={!isLocked}
+        size="sm"
+        variant={isLocked ? "outline" : isDeclined ? "destructive" : "default"}
+        className={buttonClasses}
+        disabled={isLocked}
+      >
+        {isLocked ? (
+          <span>Upload</span>
+        ) : (
+          <Link href={`/dashboard/documents/${taskLabel}`}>Upload</Link>
+        )}
+      </Button>
+    );
+  };
 
   return (
-    <div className="container mx-auto px-6 py-8">
+    <div className="container mx-auto px-6 py-8 animate-in fade-in-0 slide-in-from-bottom-2 duration-500">
       {/* Success message */}
       {submitted === "true" && (
         <div className="max-w-4xl mx-auto mb-6">
@@ -64,43 +192,125 @@ export default async function DashboardPage({
 
       {/* Student name header */}
       <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-foreground">
-          Welcome, {userName}
-        </h1>
+        <AnimateText>
+          <h1 className="text-3xl font-bold text-foreground">
+            Welcome, {userName}
+          </h1>
+        </AnimateText>
       </div>
 
-      {/* Required submissions section */}
-      <div className="max-w-4xl mx-auto">
-        <h2 className="text-xl font-semibold mb-6 text-center">
-          Required Submissions
-        </h2>
-
-        {availableForms.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">
-              No required submissions at this time.
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {availableForms.map((form) => (
-              <Link key={form.id} href={`/dashboard/forms/${form.id}`}>
-                <Card className="cursor-pointer hover:shadow-md transition-shadow hover:border-primary/50 h-full">
-                  <CardHeader>
-                    <CardTitle className="text-lg">
-                      {form.formData.titleJa || form.formData.title}
-                    </CardTitle>
-                    {form.formData.description && (
-                      <p className="text-sm text-muted-foreground">
-                        {form.formData.description}
-                      </p>
-                    )}
-                  </CardHeader>
-                </Card>
+      <div className="max-w-5xl mx-auto space-y-10">
+        {/* Forms preview */}
+        <Card className="animate-in fade-in-0 slide-in-from-bottom-2 duration-500 delay-100">
+          <CardHeader className="flex flex-row items-center justify-between gap-4">
+            <CardTitle>Required Submissions</CardTitle>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/dashboard/forms" className="gap-1">
+                View all <ArrowRight className="h-4 w-4" />
               </Link>
-            ))}
+            </Button>
+          </CardHeader>
+          <div className="px-6 pb-6">
+            {availableForms.length === 0 ? (
+              <div className="text-center py-10">
+                <p className="text-muted-foreground">
+                  No required submissions at this time.
+                </p>
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Form</TableHead>
+                    <TableHead className="hidden md:table-cell">
+                      Description
+                    </TableHead>
+                    <TableHead className="w-[140px] text-right">
+                      Action
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {previewForms.map((form) => (
+                    <TableRow key={form.id}>
+                      <TableCell className="font-medium">
+                        {form.formData.titleJa || form.formData.title}
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell text-muted-foreground max-w-[520px] whitespace-normal">
+                        {form.formData.descriptionJa ||
+                          form.formData.description}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button asChild size="sm">
+                          <Link href={`/dashboard/forms/${form.id}`}>Open</Link>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </div>
-        )}
+        </Card>
+
+        {/* Documents preview */}
+        <Card className="animate-in fade-in-0 slide-in-from-bottom-2 duration-500 delay-150">
+          <CardHeader className="flex flex-row items-center justify-between gap-4">
+            <CardTitle>Document Submissions</CardTitle>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/dashboard/documents" className="gap-1">
+                View all <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </CardHeader>
+          <div className="px-6 pb-6">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Document</TableHead>
+                  <TableHead>Requirement</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-[140px] text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {previewDocuments.map((docType) => (
+                  <TableRow key={docType.taskLabel}>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-2">
+                        {docType.uploadType === "multiple" ? (
+                          <Upload className="h-4 w-4 text-muted-foreground" />
+                        ) : (
+                          <FileText className="h-4 w-4 text-muted-foreground" />
+                        )}
+                        {docType.title}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {docType.uploadType === "multiple"
+                        ? `${docType.minFiles}-${docType.maxFiles} photos`
+                        : "1 file required"}
+                    </TableCell>
+                    <TableCell>
+                      {(() => {
+                        const status = getDocumentStatus(docType.taskLabel);
+                        const meta = getStatusMeta(status.status);
+                        return (
+                          <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${meta.pillClass}`}>
+                            {meta.icon}
+                          </span>
+                        );
+                      })()}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {renderDocumentAction(docType.taskLabel)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
       </div>
     </div>
   );

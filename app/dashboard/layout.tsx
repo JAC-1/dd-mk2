@@ -1,4 +1,5 @@
 import { LogoutButton } from '@/components/logout-button';
+import { Button } from '@/components/ui/button';
 import { requireUserSession } from '@/lib/auth/require-user';
 
 export default async function DashboardLayout({
@@ -14,12 +15,12 @@ export default async function DashboardLayout({
       {/* Header with Guide and Help buttons */}
       <header className="flex justify-end items-center p-4">
         <div className="flex gap-2">
-          <button className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors font-medium">
+          <Button>
             Guide
-          </button>
-          <button className="text-sm text-muted-foreground hover:text-foreground transition-colors px-4 py-2">
+          </Button>
+          <Button variant="ghost">
             Help
-          </button>
+          </Button>
         </div>
       </header>
 
