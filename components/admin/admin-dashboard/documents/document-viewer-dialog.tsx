@@ -19,8 +19,8 @@ interface DocumentViewerDialogProps {
     document: DocumentFile | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onAccept: (documentId: string) => void;
-    onDecline: (documentId: string, reason: string) => void;
+    onAccept: (documentId: string) => Promise<void>;
+    onDecline: (documentId: string, reason: string) => Promise<void>;
 }
 
 export function DocumentViewerDialog({
@@ -32,6 +32,7 @@ export function DocumentViewerDialog({
 }: DocumentViewerDialogProps) {
     const [declineReason, setDeclineReason] = useState("");
     const [loading, setLoading] = useState(false);
+    const [actionLoading, setActionLoading] = useState(false);
     const [documentUrl, setDocumentUrl] = useState<string>("");
     const iframeRef = useRef<HTMLIFrameElement>(null);
 
@@ -74,17 +75,37 @@ export function DocumentViewerDialog({
         onOpenChange(false);
     };
 
-    const handleAccept = () => {
-        if (document) {
-            onAccept(document.id);
+    const handleAccept = async () => {
+        if (!document || actionLoading) {
+            return;
+        }
+
+        setActionLoading(true);
+        try {
+            await onAccept(document.id);
             handleClose();
+        } catch (error) {
+            console.error("Error accepting document:", error);
+            alert("Failed to accept document. Please try again.");
+        } finally {
+            setActionLoading(false);
         }
     };
 
-    const handleDecline = () => {
-        if (document && declineReason.trim()) {
-            onDecline(document.id, declineReason.trim());
+    const handleDecline = async () => {
+        if (!document || actionLoading || !declineReason.trim()) {
+            return;
+        }
+
+        setActionLoading(true);
+        try {
+            await onDecline(document.id, declineReason.trim());
             handleClose();
+        } catch (error) {
+            console.error("Error declining document:", error);
+            alert("Failed to decline document. Please try again.");
+        } finally {
+            setActionLoading(false);
         }
     };
 
@@ -267,13 +288,14 @@ export function DocumentViewerDialog({
                                             onClick={handleAccept}
                                             className="w-full text-sm md:text-base h-9 md:h-10"
                                             variant="default"
+                                            disabled={actionLoading}
                                         >
                                             <Check className="h-3 w-3 md:h-4 md:w-4 mr-1 md:mr-2" />
                                             Accept Document
                                         </Button>
                                         <Button
                                             onClick={handleDecline}
-                                            disabled={!declineReason.trim()}
+                                            disabled={actionLoading || !declineReason.trim()}
                                             variant="destructive"
                                             className="w-full text-sm md:text-base h-9 md:h-10"
                                         >

@@ -18,6 +18,31 @@ export interface DocumentFile {
     };
 }
 
+export interface StudentDocumentFile {
+    id: string;
+    blobPath: string;
+    status: 'new' | 'submitted' | 'approved' | 'declined';
+    declinedReason: string | null;
+    uploadedAt: string;
+    metadata: {
+        originalName?: string;
+        size?: number;
+        mimeType?: string;
+    };
+}
+
+export interface DocumentTypeGroup {
+    taskLabel: string;
+    files: StudentDocumentFile[];
+    aggregateStatus: 'not_started' | 'in_progress' | 'submitted' | 'approved' | 'declined';
+    uploadedCount: number;
+    requiredCount: number;
+}
+
+export interface StudentDocumentsResponse {
+    documents: Record<string, DocumentTypeGroup>;
+}
+
 export async function fetchDocuments(): Promise<{
     documents: DocumentFile[];
 }> {
@@ -62,4 +87,18 @@ export async function downloadDocument(documentId: string): Promise<void> {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+}
+
+export async function fetchStudentDocuments(): Promise<StudentDocumentsResponse> {
+    const response = await fetch("/api/students/documents", {
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
+    });
+
+    if (!response.ok) {
+        throw new Error("Failed to fetch student documents");
+    }
+
+    const data = await response.json();
+    return data.data; // Extract data from the success response wrapper
 }

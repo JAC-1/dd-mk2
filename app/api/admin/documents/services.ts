@@ -67,3 +67,31 @@ export async function getDocumentsDashboard(): Promise<
     },
   }));
 }
+
+export async function updateDocumentStatus(
+  documentId: string,
+  status: "approved" | "declined",
+  declinedReason?: string | null,
+) {
+  if (status === "declined" && !declinedReason?.trim()) {
+    throw new Error("Decline reason is required");
+  }
+
+  const values = {
+    status,
+    declinedReason: status === "declined" ? declinedReason?.trim() || null : null,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const result = await db
+    .update(documents)
+    .set(values)
+    .where(eq(documents.id, documentId))
+    .returning();
+
+  if (result.length === 0) {
+    throw new Error("Document not found");
+  }
+
+  return result[0];
+}

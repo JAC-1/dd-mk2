@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { documentTypes } from "@/lib/document-types";
+import { documentTypes, getDocumentTypeByTaskLabel } from "@/lib/document-types";
 import { createClient } from "@/lib/supabase/server";
 import type { DocumentStatus } from "@/types/document";
 import type { FormData } from "@/types/form";
@@ -24,6 +24,10 @@ import {
   Upload,
 } from "lucide-react";
 import Link from "next/link";
+import { db } from "@/app/db";
+import { documents, students } from "@/app/db/schema";
+import { eq, desc } from "drizzle-orm";
+import type { DocumentTypeGroup } from "@/lib/api/documents";
 
 type AvailableForm = {
   id: string;
@@ -32,41 +36,6 @@ type AvailableForm = {
   createdAt: string;
 };
 
-const mockDocumentStatuses: DocumentStatus[] = [
-  {
-    taskLabel: "Family_Photos",
-    status: "in_progress",
-    uploadedFiles: 1,
-    requiredFiles: 3,
-  },
-  {
-    taskLabel: "Personal_Information_Waiver",
-    status: "submitted",
-    uploadedFiles: 1,
-    requiredFiles: 1,
-    lastUploaded: "2024-01-15",
-  },
-  {
-    taskLabel: "Study_Abroad_Application",
-    status: "not_started",
-    uploadedFiles: 0,
-    requiredFiles: 1,
-  },
-  {
-    taskLabel: "Study_Abroad_Agreement",
-    status: "approved",
-    uploadedFiles: 1,
-    requiredFiles: 1,
-    lastUploaded: "2024-01-10",
-  },
-  {
-    taskLabel: "Why_Study_In_Canada",
-    status: "declined",
-    uploadedFiles: 1,
-    requiredFiles: 1,
-    lastUploaded: "2024-01-12",
-  },
-];
 
 interface DashboardPageProps {
   searchParams: Promise<{ submitted?: string }>;
@@ -91,19 +60,111 @@ export default async function DashboardPage({
     userEmail || ""
   )) as AvailableForm[];
 
+  // Fetch student's documents
+  let documentGroups: Record<string, DocumentTypeGroup> = {};
+
+  try {
+    const studentResult = await db
+      .select({ id: students.id })
+      .from(students)
+      .where(eq(students.userId, authData.user.id))
+      .limit(1);
+
+    if (studentResult.length > 0) {
+      const student = studentResult[0];
+
+      const studentDocuments = await db
+        .select({
+          id: documents.id,
+          documentType: documents.documentType,
+          status: documents.status,
+          declinedReason: documents.declinedReason,
+          uploadedAt: documents.uploadedAt,
+        })
+        .from(documents)
+        .where(eq(documents.studentId, student.id))
+        .orderBy(desc(documents.uploadedAt));
+
+      // Group documents by type
+      documentTypes.forEach(docType => {
+        const requiredCount = docType.uploadType === 'multiple'
+          ? (docType.minFiles || 1)
+          : 1;
+
+        const typeDocuments = studentDocuments.filter(
+          d => d.documentType === docType.taskLabel
+        );
+
+        let aggregateStatus: DocumentTypeGroup['aggregateStatus'] = 'not_started';
+
+        if (typeDocuments.length === 0) {
+          aggregateStatus = 'not_started';
+        } else {
+          const hasDeclined = typeDocuments.some(d => d.status === 'declined');
+          if (hasDeclined) {
+            aggregateStatus = 'declined';
+          } else {
+            const allApproved = typeDocuments.every(d => d.status === 'approved');
+            if (allApproved && typeDocuments.length >= requiredCount) {
+              aggregateStatus = 'approved';
+            } else if (typeDocuments.length >= requiredCount) {
+              const allSubmittedOrApproved = typeDocuments.every(
+                d => d.status === 'submitted' || d.status === 'approved'
+              );
+              if (allSubmittedOrApproved) {
+                aggregateStatus = 'submitted';
+              } else {
+                aggregateStatus = 'in_progress';
+              }
+            } else {
+              aggregateStatus = 'in_progress';
+            }
+          }
+        }
+
+        documentGroups[docType.taskLabel] = {
+          taskLabel: docType.taskLabel,
+          files: [],
+          aggregateStatus,
+          uploadedCount: typeDocuments.length,
+          requiredCount,
+        };
+      });
+    }
+  } catch (error) {
+    console.error("Error fetching documents:", error);
+    // Initialize with empty state if error
+    documentTypes.forEach(docType => {
+      documentGroups[docType.taskLabel] = {
+        taskLabel: docType.taskLabel,
+        files: [],
+        aggregateStatus: 'not_started',
+        uploadedCount: 0,
+        requiredCount: docType.uploadType === 'multiple' ? (docType.minFiles || 1) : 1,
+      };
+    });
+  }
+
   const previewCount = 5;
   const previewForms = availableForms.slice(0, previewCount);
   const previewDocuments = documentTypes.slice(0, previewCount);
 
   const getDocumentStatus = (taskLabel: string): DocumentStatus => {
-    return (
-      mockDocumentStatuses.find((s) => s.taskLabel === taskLabel) || {
+    const group = documentGroups[taskLabel];
+    if (!group) {
+      return {
         taskLabel,
         status: "not_started",
         uploadedFiles: 0,
         requiredFiles: 1,
-      }
-    );
+      };
+    }
+    return {
+      taskLabel,
+      status: group.aggregateStatus,
+      uploadedFiles: group.uploadedCount,
+      requiredFiles: group.requiredCount,
+    };
   };
 
   const getStatusMeta = (status: DocumentStatus["status"]) => {

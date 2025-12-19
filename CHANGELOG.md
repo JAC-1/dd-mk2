@@ -1,6 +1,30 @@
-## Unreleased
+## [2025-12-18] - Student document dashboard with real data and expandable rows
+
+- **Task**: Replaced mock document data in student dashboards with real database data, implemented expandable rows for multi-file document types, and added proper status display with decline reasons.
+- **Files Created**:
+  - `app/api/students/documents/route.ts` (API endpoint for fetching student's own documents with grouping and aggregate status)
+  - `components/documents/expandable-document-row.tsx` (Client component for expandable document rows with status badges and decline reasons)
+- **Files Modified**:
+  - `lib/api/documents.ts` (added `fetchStudentDocuments` function and TypeScript interfaces for student documents)
+  - `app/dashboard/page.tsx` (replaced mock data with real database queries, added document status aggregation logic)
+  - `app/dashboard/documents/page.tsx` (completely refactored to use real data and expandable rows for multiple files)
+- **Features**:
+  - **Real Data Integration**: Student dashboards now display actual document submissions from database
+  - **Expandable Rows**: Multi-file document types (e.g., Family Photos) show individual files in expandable sub-rows
+  - **Status Aggregation**: Aggregate status calculated based on all files (approved/declined/submitted/in_progress/not_started)
+  - **Decline Reasons**: Display decline reasons inline for rejected documents in Japanese
+  - **Progress Tracking**: Accurate upload count (X/Y files) and progress bars based on real data
+  - **Japanese UI**: All UI text elements in Japanese for student-facing pages
+  - **Clean Design**: No thumbnails, just filenames with status badges and upload dates
+- **Notes**:
+  - Status aggregation logic: declined if any file declined, approved if all approved, submitted if meeting requirements and pending review
+  - Maintains existing color schemes and responsive design patterns
+  - Follows zero-trust security model with user authentication and student record validation
+
+## [2025-12-18] - Identity and document delivery
 
 - When creating a student with an email, the API now provisions/invites a corresponding Supabase Auth user and links it via `students.user_id` (zero-trust identity binding).
+- Document uploads now hit `POST /api/documents`, which enforces a zero-trust guard, stores file blobs in Supabase, and persists metadata so the DocumentUploader can write to the database instead of simulating progress.
 
 ## [2025-12-15] - Implemented student/parent form display and submission
 - **Task**: Built out the form display feature allowing students and parents to view and submit forms from the dashboard.

@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { classes, students, programs, forms, formSubmissions, documents } from "./schema";
+import { classes, students, programs, documents, forms, formSubmissions } from "./schema";
 
 export const studentsRelations = relations(students, ({one, many}) => ({
 	class: one(classes, {
@@ -10,8 +10,8 @@ export const studentsRelations = relations(students, ({one, many}) => ({
 		fields: [students.programId],
 		references: [programs.id]
 	}),
-	formSubmissions: many(formSubmissions),
 	documents: many(documents),
+	formSubmissions: many(formSubmissions),
 }));
 
 export const classesRelations = relations(classes, ({many}) => ({
@@ -20,6 +20,13 @@ export const classesRelations = relations(classes, ({many}) => ({
 
 export const programsRelations = relations(programs, ({many}) => ({
 	students: many(students),
+}));
+
+export const documentsRelations = relations(documents, ({one}) => ({
+	student: one(students, {
+		fields: [documents.studentId],
+		references: [students.id]
+	}),
 }));
 
 export const formSubmissionsRelations = relations(formSubmissions, ({one}) => ({
@@ -35,11 +42,4 @@ export const formSubmissionsRelations = relations(formSubmissions, ({one}) => ({
 
 export const formsRelations = relations(forms, ({many}) => ({
 	formSubmissions: many(formSubmissions),
-}));
-
-export const documentsRelations = relations(documents, ({one}) => ({
-	student: one(students, {
-		fields: [documents.studentId],
-		references: [students.id]
-	}),
 }));

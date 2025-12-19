@@ -72,70 +72,82 @@ export function DocumentUploader({ config, onUploadComplete }: DocumentUploaderP
     setFiles(prev => prev.filter(f => f.id !== id));
   }, []);
 
-  const simulateUpload = async (file: UploadFile): Promise<void> => {
-    return new Promise((resolve, reject) => {
-          setFiles(prev => prev.map(f =>
-            f.id === file.id
-              ? { ...f, status: 'uploading' as const, progress: 0 }
-              : f
-          ));
+  const uploadFileToServer = useCallback(async (file: UploadFile) => {
+    setFiles(prev => prev.map(f =>
+      f.id === file.id
+        ? { ...f, status: 'uploading' as const, progress: 5, error: undefined }
+        : f
+    ));
 
-      const interval = setInterval(() => {
-        setFiles(prev => {
-          const updated = prev.map(f => {
-            if (f.id === file.id) {
-              const newProgress = Math.min(f.progress + Math.random() * 20, 100);
-              if (newProgress >= 100) {
-                clearInterval(interval);
-                setTimeout(() => resolve(), 500);
-                return { ...f, progress: 100, status: 'success' as const };
-              }
-              return { ...f, progress: newProgress };
-            }
-            return f;
-          });
-          return updated;
-        });
-      }, 300);
+    let progressTimer: ReturnType<typeof setInterval> | null = null;
 
-      // Simulate potential errors (10% chance)
-      setTimeout(() => {
-        if (Math.random() < 0.1) {
-          clearInterval(interval);
-          setFiles(prev => prev.map(f =>
-            f.id === file.id
-              ? { ...f, status: 'error' as const, error: 'Upload failed. Please try again.' }
-              : f
-          ));
-          reject(new Error('Upload failed'));
+    const updateProgress = () => {
+      setFiles(prev => prev.map(f => {
+        if (f.id !== file.id || f.status !== 'uploading') {
+          return f;
         }
-      }, 1000);
-    });
-  };
+
+        const nextProgress = Math.min(f.progress + Math.random() * 10 + 5, 95);
+        return { ...f, progress: nextProgress };
+      }));
+    };
+
+    try {
+      progressTimer = setInterval(updateProgress, 300);
+
+      const formData = new FormData();
+      formData.append("documentType", config.taskLabel);
+      formData.append("file", file.file);
+
+      const response = await fetch("/api/documents", {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => null);
+        const message = errorBody?.error || response.statusText || "アップロードに失敗しました";
+        throw new Error(message);
+      }
+
+      await response.json().catch(() => null);
+
+      setFiles(prev => prev.map(f =>
+        f.id === file.id
+          ? { ...f, status: 'success' as const, progress: 100 }
+          : f
+      ));
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "アップロードに失敗しました";
+
+      setFiles(prev => prev.map(f =>
+        f.id === file.id
+          ? { ...f, status: 'error' as const, progress: 0, error: message }
+          : f
+      ));
+
+      throw error;
+    } finally {
+      if (progressTimer) {
+        clearInterval(progressTimer);
+      }
+    }
+  }, [config.taskLabel]);
 
   const handleUpload = async () => {
-    if (files.length === 0) return;
+    const pendingFiles = files.filter(f => f.status === 'pending');
+    if (pendingFiles.length === 0) return;
 
     setIsUploading(true);
 
     try {
-      await Promise.all(
-        files.filter(f => f.status === 'pending').map(simulateUpload)
-      );
-
-      // Check if all files uploaded successfully
-      setTimeout(() => {
-        setFiles(prev => {
-          const allSuccessful = prev.every(f => f.status === 'success');
-          if (allSuccessful) {
-            onUploadComplete();
-          }
-          return prev;
-        });
-        setIsUploading(false);
-      }, 1000);
+      await Promise.all(pendingFiles.map(uploadFileToServer));
+      onUploadComplete();
     } catch (error) {
       console.error('Upload error:', error);
+    } finally {
       setIsUploading(false);
     }
   };

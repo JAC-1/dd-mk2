@@ -121,20 +121,42 @@ export default function DocumentsPage() {
         setViewerOpen(true);
     };
 
-    const handleAcceptDocument = (documentId: string) => {
-        // TODO: Implement API call to accept document
-        console.log("Accepting document:", documentId);
-        alert(
-            `Document ${documentId} accepted! (API call will be implemented)`,
+    const reviewDocument = async (
+        documentId: string,
+        action: "approve" | "decline",
+        reason?: string,
+    ) => {
+        const response = await fetch(
+            `/api/admin/documents/${documentId}/review`,
+            {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ action, reason }),
+                credentials: "include",
+            },
         );
+
+        if (!response.ok) {
+            const errorBody = await response.json().catch(() => null);
+            const message =
+                errorBody?.error ?? "Failed to update document status";
+            throw new Error(message);
+        }
     };
 
-    const handleDeclineDocument = (documentId: string, reason: string) => {
-        // TODO: Implement API call to decline document
-        console.log("Declining document:", documentId, "Reason:", reason);
-        alert(
-            `Document ${documentId} declined with reason: "${reason}" (API call will be implemented)`,
-        );
+    const handleAcceptDocument = async (documentId: string) => {
+        await reviewDocument(documentId, "approve");
+        await loadDocuments();
+    };
+
+    const handleDeclineDocument = async (
+        documentId: string,
+        reason: string,
+    ) => {
+        await reviewDocument(documentId, "decline", reason);
+        await loadDocuments();
     };
 
     const handleDownloadDocument = async (doc: DocumentFile) => {
