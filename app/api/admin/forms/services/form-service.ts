@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/app/db";
 import { forms, admin } from "@/app/db/schema";
 import { FormData } from "@/types/form";
@@ -31,4 +31,13 @@ export async function createFormRecord(
 
 export async function getAdminForms(userId: string) {
   return db.select().from(forms).where(eq(forms.adminId, userId));
+}
+
+export async function deleteFormRecord(userId: string, formId: string) {
+  const [deleted] = await db
+    .delete(forms)
+    .where(and(eq(forms.id, formId), eq(forms.adminId, userId)))
+    .returning();
+
+  return deleted;
 }

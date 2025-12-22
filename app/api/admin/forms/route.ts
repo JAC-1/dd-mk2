@@ -1,7 +1,11 @@
 import { authenticateUser } from "@/app/api/services/auth-service";
 import { createErrorResponse, createSuccessResponse } from "@/app/api/services/response-helpers";
 import { isAdmin } from "@/app/api/services/auth-guard";
-import { createFormRecord, getAdminForms } from "./services/form-service";
+import {
+  createFormRecord,
+  deleteFormRecord,
+  getAdminForms,
+} from "./services/form-service";
 import { CreateFormRequest } from "@/types/form";
 
 export async function POST(request: Request) {
@@ -74,6 +78,36 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("Error fetching forms:", error);
     return createErrorResponse("Failed to fetch forms", 500);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const auth = await authenticateUser();
+    if ("error" in auth) {
+      return createErrorResponse("Unauthorized", 401);
+    }
+
+    if (!isAdmin(auth.userRole)) {
+      return createErrorResponse("Forbidden", 403);
+    }
+
+    const { searchParams } = new URL(request.url);
+    const formId = searchParams.get("id");
+
+    if (!formId) {
+      return createErrorResponse("Form id is required", 400);
+    }
+
+    const deleted = await deleteFormRecord(auth.userId, formId);
+    if (!deleted) {
+      return createErrorResponse("Form not found", 404);
+    }
+
+    return createSuccessResponse({ success: true });
+  } catch (error) {
+    console.error("Error deleting form:", error);
+    return createErrorResponse("Failed to delete form", 500);
   }
 }
 

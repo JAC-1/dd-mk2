@@ -27,3 +27,17 @@ export async function fetchForms() {
 
   return response.json();
 }
+
+export async function deleteForm(id: string) {
+  const response = await fetch(`/api/admin/forms?id=${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || "Failed to delete form");
+  }
+
+  return response.json();
+}

@@ -146,6 +146,17 @@ All API routes follow consistent patterns:
 3. Admin users are identified by `user_metadata.role === 'admin'` in Supabase auth
 4. The `admin` table stores admin records by email and user_id
 
+## Development Philosophy
+
+### Pragmatism Over Elaboration
+- **Minimize API surface**: Return only what's necessary; avoid fetching data you won't use
+- **Direct state updates**: Update local state immediately rather than reloading entire datasets
+- **Simple dialogs**: Keep confirmation dialogs minimal and focused—form preview and warnings add complexity without proportional value
+- **Optimize for users**: Loading spinners and immediate feedback matter more than detailed metadata
+- **One job per function**: Service functions should do one thing well (delete, create, fetch) without side effects
+
+**Example**: For form deletion, verify ownership and delete—don't count submissions unless the user specifically needs to know.
+
 ## Code Style Guidelines
 
 ### UI/UX Patterns
@@ -158,11 +169,20 @@ All API routes follow consistent patterns:
 - Favor composition over inheritance
 - Keep data-access logic in `lib/` or `app/api` - keep routes declarative
 - Modular components in `components/forms/` and `components/admin/`
+- Update local state directly after mutations instead of full page reloads when possible
+- Use immutable array operations for state updates (`Array.filter()`, spread operators)
 
 ### Error Handling
 - All API submissions return structured `success`/`error` payloads
 - Follow patterns in `lib/api/response-helpers.ts` or `app/api/services/response-helpers.ts`
 - Always reuse `lib/auth/require-user.ts` for auth guards instead of duplicating session logic
+- Catch parse errors explicitly (e.g., `.catch(() => ({}))`  for optional JSON parsing)
+
+### API Design
+- Return minimal response bodies—only include data displayed to the user
+- Avoid collecting unnecessary metadata (e.g., don't count submissions if you won't show the count)
+- Use query parameters for simple GET/DELETE operations with IDs
+- Verify resource ownership before any mutation (create, update, delete)
 
 ### Security Considerations
 - Never bypass auth guards in protected routes
@@ -218,5 +238,5 @@ SUPABASE_SERVICE_ROLE_KEY=<service-role-key>  # Only for elevated server operati
 The following features are planned but not yet implemented:
 - **Document encryption**: `lib/encryption` module for client-side E2E encryption
 - **Submission viewer**: Dedicated admin view for inspecting encrypted submissions
-- **Form editing/deletion**: Currently only creation is supported
+- **Form editing**: Currently only creation and deletion are supported
 - **Automated CI/CD**: GitHub Actions for lint and build checks

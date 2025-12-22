@@ -12,12 +12,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormCreator, FormViewer } from "@/components/forms";
-import { fetchForms } from "@/lib/api/forms";
+import { deleteForm, fetchForms } from "@/lib/api/forms";
 import { FileText, Calendar, Eye } from "lucide-react";
 import { AnimateText } from "@/components/ui/animate-text";
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
@@ -47,6 +49,9 @@ export default function FormsPage() {
     const [error, setError] = useState<string | null>(null);
     const [selectedForm, setSelectedForm] = useState<Form | null>(null);
     const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+    const [deleteTarget, setDeleteTarget] = useState<Form | null>(null);
+    const [deletingId, setDeletingId] = useState<string | null>(null);
 
     useEffect(() => {
         loadForms();
@@ -85,6 +90,29 @@ export default function FormsPage() {
                 return "bg-purple-100 text-purple-800";
             default:
                 return "bg-gray-100 text-gray-800";
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!deleteTarget) return;
+        try {
+            setDeletingId(deleteTarget.id);
+            await deleteForm(deleteTarget.id);
+            setForms((prev) =>
+                prev.filter((form) => form.id !== deleteTarget.id),
+            );
+            if (selectedForm?.id === deleteTarget.id) {
+                setIsViewDialogOpen(false);
+                setSelectedForm(null);
+            }
+            setIsDeleteDialogOpen(false);
+            setDeleteTarget(null);
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Failed to delete form",
+            );
+        } finally {
+            setDeletingId(null);
         }
     };
 
@@ -188,19 +216,43 @@ export default function FormsPage() {
                                                     <Calendar className="h-4 w-4" />
                                                     {formatDate(form.createdAt)}
                                                 </div>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => {
-                                                        setSelectedForm(form);
-                                                        setIsViewDialogOpen(
-                                                            true,
-                                                        );
-                                                    }}
-                                                >
-                                                    <Eye className="h-4 w-4 mr-1" />
-                                                    View
-                                                </Button>
+                                                <div className="flex items-center gap-2">
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            setSelectedForm(
+                                                                form,
+                                                            );
+                                                            setIsViewDialogOpen(
+                                                                true,
+                                                            );
+                                                        }}
+                                                        disabled={
+                                                            deletingId === form.id
+                                                        }
+                                                    >
+                                                        <Eye className="h-4 w-4 mr-1" />
+                                                        View
+                                                    </Button>
+                                                    <Button
+                                                        variant="destructive"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            setDeleteTarget(form);
+                                                            setIsDeleteDialogOpen(
+                                                                true,
+                                                            );
+                                                        }}
+                                                        disabled={
+                                                            deletingId === form.id
+                                                        }
+                                                    >
+                                                        {deletingId === form.id
+                                                            ? "Deleting..."
+                                                            : "Delete"}
+                                                    </Button>
+                                                </div>
                                             </div>
                                         </CardContent>
                                     </Card>
@@ -230,6 +282,47 @@ export default function FormsPage() {
                             formData={parseFormData(selectedForm.formData)}
                         />
                     )}
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
+                open={isDeleteDialogOpen}
+                onOpenChange={(open) => {
+                    setIsDeleteDialogOpen(open);
+                    if (!open) {
+                        setDeleteTarget(null);
+                        setDeletingId(null);
+                    }
+                }}
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Delete form</DialogTitle>
+                        <DialogDescription>
+                            This will permanently remove{" "}
+                            {deleteTarget
+                                ? parseFormData(deleteTarget.formData).title ||
+                                  "this form"
+                                : "this form"}
+                            . This action cannot be undone.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
+                            onClick={() => setIsDeleteDialogOpen(false)}
+                            disabled={!!deletingId}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={handleDelete}
+                            disabled={!!deletingId}
+                        >
+                            {deletingId ? "Deleting..." : "Delete"}
+                        </Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </div>
