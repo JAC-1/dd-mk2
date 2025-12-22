@@ -59,6 +59,7 @@ export async function submitForm(
     .values({
       formId,
       studentId: student[0].id,
+      formData: responses,
     })
     .returning();
 

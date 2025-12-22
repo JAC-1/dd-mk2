@@ -140,6 +140,7 @@ export const formSubmissions = pgTable("form_submissions", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	formId: uuid("form_id").notNull(),
 	studentId: uuid("student_id").notNull(),
+	formData: jsonb("form_data").notNull(),
 	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),

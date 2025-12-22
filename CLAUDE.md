@@ -27,6 +27,8 @@ npx drizzle-kit push      # Push schema changes to database
 
 **Important**: Do NOT run `npm run lint` or `npm run build` automatically during development unless explicitly requested by the user.
 
+**Important**: Unless this is removed, Do NOT run `npx dizzle-kit generate` or `npx drizzle-kit push`. Instead adjust the schema so that a push can be made manually.
+
 ## Architecture
 
 ### Core Stack
