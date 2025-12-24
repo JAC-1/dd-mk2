@@ -44,3 +44,7 @@ next-env.d.ts
 /generated/prisma
 
 /lib/generated/prisma
+
+# Drizzle ORM - auto-generated files from drizzle-kit pull
+/drizzle/schema.ts
+/drizzle/relations.ts

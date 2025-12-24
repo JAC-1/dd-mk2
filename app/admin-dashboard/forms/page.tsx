@@ -1,56 +1,29 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FormCreator, FormViewer } from "@/components/forms";
+import { FormCreator } from "@/components/forms";
 import { deleteForm, fetchForms } from "@/lib/api/forms";
-import { FileText, Calendar, Eye } from "lucide-react";
 import { AnimateText } from "@/components/ui/animate-text";
+import { FormList } from "@/components/admin/admin-dashboard/forms/form-list";
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
-import type { FormData } from "@/types/form";
+    DeleteDialog,
+    EditDialog,
+    ViewDialog,
+} from "@/components/admin/admin-dashboard/forms/form-dialogs";
+import type { AdminForm } from "@/components/admin/admin-dashboard/forms/utils";
 
-interface Form {
-    id: string;
-    formType: string;
-    formData: FormData | string;
-    createdAt: string;
-}
-
-function parseFormData(formData: FormData | string): FormData {
-    try {
-        if (typeof formData === "string") {
-            return JSON.parse(formData);
-        }
-        return formData || ({} as FormData);
-    } catch (error) {
-        console.error("Error parsing form data", error);
-        return {} as FormData;
-    }
-}
 export default function FormsPage() {
-    const [forms, setForms] = useState<Form[]>([]);
+    const [forms, setForms] = useState<AdminForm[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [selectedForm, setSelectedForm] = useState<Form | null>(null);
+    const [selectedForm, setSelectedForm] = useState<AdminForm | null>(null);
     const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+    const [editingForm, setEditingForm] = useState<AdminForm | null>(null);
+    const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-    const [deleteTarget, setDeleteTarget] = useState<Form | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<AdminForm | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
     useEffect(() => {
@@ -60,7 +33,6 @@ export default function FormsPage() {
     const loadForms = async () => {
         try {
             setLoading(true);
-            // Commented out as no action´s.tream fixes.
             const response = await fetchForms();
             setForms(response.forms || []);
         } catch (err) {
@@ -69,27 +41,6 @@ export default function FormsPage() {
             );
         } finally {
             setLoading(false);
-        }
-    };
-
-    const formatDate = (dateString: string) => {
-        return new Date(dateString).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-        });
-    };
-
-    const getFormTypeColor = (type: string) => {
-        switch (type.toLowerCase()) {
-            case "enrollment":
-                return "bg-blue-100 text-blue-800";
-            case "assessment":
-                return "bg-green-100 text-green-800";
-            case "feedback":
-                return "bg-purple-100 text-purple-800";
-            default:
-                return "bg-gray-100 text-gray-800";
         }
     };
 
@@ -114,6 +65,12 @@ export default function FormsPage() {
         } finally {
             setDeletingId(null);
         }
+    };
+
+    const handleEditSaved = async () => {
+        await loadForms();
+        setIsEditDialogOpen(false);
+        setEditingForm(null);
     };
 
     return (
@@ -141,124 +98,31 @@ export default function FormsPage() {
                 <TabsContent value="list" className="space-y-4">
                     <div className="rounded-lg border p-6">
                         <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-lg font-semibold">
-                                Your Forms
-                            </h3>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={loadForms}
-                            >
+                            <h3 className="text-lg font-semibold">Your Forms</h3>
+                            <Button variant="outline" size="sm" onClick={loadForms}>
                                 Refresh
                             </Button>
                         </div>
 
-                        {loading ? (
-                            <div className="space-y-4">
-                                {[...Array(3)].map((_, i) => (
-                                    <div key={i} className="animate-pulse">
-                                        <div className="h-24 bg-gray-200 rounded-lg"></div>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : error ? (
-                            <div className="text-center py-8">
-                                <p className="text-red-600 mb-4">{error}</p>
-                                <Button onClick={loadForms}>Try Again</Button>
-                            </div>
-                        ) : forms.length === 0 ? (
-                            <div className="text-center py-8">
-                                <FileText className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                                <p className="text-muted-foreground mb-4">
-                                    No forms created yet.
-                                </p>
-                                <p className="text-sm text-muted-foreground">
-                                    Switch to the "Create New Form" tab to get
-                                    started.
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                                {forms.map((form) => (
-                                    <Card
-                                        key={form.id}
-                                        className="hover:shadow-md transition-shadow"
-                                    >
-                                        <CardHeader className="pb-3">
-                                            <div className="flex items-start justify-between">
-                                                <div className="flex-1">
-                                                    <CardTitle className="text-base line-clamp-2">
-                                                        {
-                                                            parseFormData(
-                                                                form.formData,
-                                                            ).title
-                                                        }
-                                                    </CardTitle>
-                                                    <CardDescription className="mt-1 line-clamp-2">
-                                                        {parseFormData(
-                                                            form.formData,
-                                                        ).description ||
-                                                            "No description"}
-                                                    </CardDescription>
-                                                </div>
-                                                <Badge
-                                                    className={getFormTypeColor(
-                                                        form.formType,
-                                                    )}
-                                                >
-                                                    {form.formType}
-                                                </Badge>
-                                            </div>
-                                        </CardHeader>
-                                        <CardContent className="pt-0">
-                                            <div className="flex items-center justify-between text-sm text-muted-foreground">
-                                                <div className="flex items-center gap-1">
-                                                    <Calendar className="h-4 w-4" />
-                                                    {formatDate(form.createdAt)}
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={() => {
-                                                            setSelectedForm(
-                                                                form,
-                                                            );
-                                                            setIsViewDialogOpen(
-                                                                true,
-                                                            );
-                                                        }}
-                                                        disabled={
-                                                            deletingId === form.id
-                                                        }
-                                                    >
-                                                        <Eye className="h-4 w-4 mr-1" />
-                                                        View
-                                                    </Button>
-                                                    <Button
-                                                        variant="destructive"
-                                                        size="sm"
-                                                        onClick={() => {
-                                                            setDeleteTarget(form);
-                                                            setIsDeleteDialogOpen(
-                                                                true,
-                                                            );
-                                                        }}
-                                                        disabled={
-                                                            deletingId === form.id
-                                                        }
-                                                    >
-                                                        {deletingId === form.id
-                                                            ? "Deleting..."
-                                                            : "Delete"}
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        </CardContent>
-                                    </Card>
-                                ))}
-                            </div>
-                        )}
+                        <FormList
+                            loading={loading}
+                            error={error}
+                            forms={forms}
+                            onRefresh={loadForms}
+                            onView={(form) => {
+                                setSelectedForm(form);
+                                setIsViewDialogOpen(true);
+                            }}
+                            onEdit={(form) => {
+                                setEditingForm(form);
+                                setIsEditDialogOpen(true);
+                            }}
+                            onDelete={(form) => {
+                                setDeleteTarget(form);
+                                setIsDeleteDialogOpen(true);
+                            }}
+                            deletingId={deletingId}
+                        />
                     </div>
                 </TabsContent>
 
@@ -272,20 +136,13 @@ export default function FormsPage() {
                 </TabsContent>
             </Tabs>
 
-            <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
-                <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle>Form Preview</DialogTitle>
-                    </DialogHeader>
-                    {selectedForm && (
-                        <FormViewer
-                            formData={parseFormData(selectedForm.formData)}
-                        />
-                    )}
-                </DialogContent>
-            </Dialog>
+            <ViewDialog
+                open={isViewDialogOpen}
+                onOpenChange={setIsViewDialogOpen}
+                form={selectedForm}
+            />
 
-            <Dialog
+            <DeleteDialog
                 open={isDeleteDialogOpen}
                 onOpenChange={(open) => {
                     setIsDeleteDialogOpen(open);
@@ -294,37 +151,22 @@ export default function FormsPage() {
                         setDeletingId(null);
                     }
                 }}
-            >
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Delete form</DialogTitle>
-                        <DialogDescription>
-                            This will permanently remove{" "}
-                            {deleteTarget
-                                ? parseFormData(deleteTarget.formData).title ||
-                                  "this form"
-                                : "this form"}
-                            . This action cannot be undone.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter>
-                        <Button
-                            variant="outline"
-                            onClick={() => setIsDeleteDialogOpen(false)}
-                            disabled={!!deletingId}
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="destructive"
-                            onClick={handleDelete}
-                            disabled={!!deletingId}
-                        >
-                            {deletingId ? "Deleting..." : "Delete"}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                target={deleteTarget}
+                deletingId={deletingId}
+                onConfirm={handleDelete}
+            />
+
+            <EditDialog
+                open={isEditDialogOpen}
+                onOpenChange={(open) => {
+                    setIsEditDialogOpen(open);
+                    if (!open) {
+                        setEditingForm(null);
+                    }
+                }}
+                form={editingForm}
+                onSaved={handleEditSaved}
+            />
         </div>
     );
 }

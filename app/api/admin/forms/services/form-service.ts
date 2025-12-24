@@ -41,3 +41,21 @@ export async function deleteFormRecord(userId: string, formId: string) {
 
   return deleted;
 }
+
+export async function updateFormRecord(
+  userId: string,
+  formId: string,
+  formType: string,
+  formData: FormData
+) {
+  const [updated] = await db
+    .update(forms)
+    .set({
+      formType,
+      formData,
+    })
+    .where(and(eq(forms.id, formId), eq(forms.adminId, userId)))
+    .returning();
+
+  return updated;
+}

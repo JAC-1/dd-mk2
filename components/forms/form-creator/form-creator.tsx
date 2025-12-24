@@ -1,25 +1,49 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import { FormField, FormSection } from "@/types/form";
-import { createForm } from "@/lib/api/forms";
+import { createForm, updateForm } from "@/lib/api/forms";
 import { FormMetadataEditor } from "./metadata-editor";
 import { FormSectionEditor } from "./section-editor";
+import { FormData } from "@/types/form";
 
 interface FormCreatorProps {
   onFormCreated?: () => void;
+  onFormUpdated?: () => void;
+  initialForm?: { id: string; formType: string; formData: FormData };
+  mode?: "create" | "edit";
 }
 
-export function FormCreator({ onFormCreated }: FormCreatorProps = {}) {
-  const [formType, setFormType] = useState("");
-  const [formTitle, setFormTitle] = useState("");
-  const [formTitleJa, setFormTitleJa] = useState("");
-  const [formDescription, setFormDescription] = useState("");
-  const [formDescriptionJa, setFormDescriptionJa] = useState("");
-  const [sections, setSections] = useState<FormSection[]>([]);
+export function FormCreator({
+  onFormCreated,
+  onFormUpdated,
+  initialForm,
+  mode = "create",
+}: FormCreatorProps = {}) {
+  const [formType, setFormType] = useState(initialForm?.formType ?? "");
+  const [formTitle, setFormTitle] = useState(initialForm?.formData.title ?? "");
+  const [formTitleJa, setFormTitleJa] = useState(initialForm?.formData.titleJa ?? "");
+  const [formDescription, setFormDescription] = useState(
+    initialForm?.formData.description ?? ""
+  );
+  const [formDescriptionJa, setFormDescriptionJa] = useState(
+    initialForm?.formData.descriptionJa ?? ""
+  );
+  const [sections, setSections] = useState<FormSection[]>(initialForm?.formData.sections ?? []);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialForm) {
+      setFormType(initialForm.formType);
+      setFormTitle(initialForm.formData.title ?? "");
+      setFormTitleJa(initialForm.formData.titleJa ?? "");
+      setFormDescription(initialForm.formData.description ?? "");
+      setFormDescriptionJa(initialForm.formData.descriptionJa ?? "");
+      setSections(initialForm.formData.sections ?? []);
+    }
+  }, [initialForm]);
 
   const addField = (sectionIndex: number) => {
     const newField: FormField = {
@@ -92,24 +116,31 @@ export function FormCreator({ onFormCreated }: FormCreatorProps = {}) {
         return;
       }
 
-      await createForm({
+      const payload = {
         formType,
         formData: {
           title: formTitle,
+          titleJa: formTitleJa,
           description: formDescription,
+          descriptionJa: formDescriptionJa,
           sections,
         },
-      });
+      };
 
-      // Reset form on success
-      setFormType("");
-      setFormTitle("");
-      setFormDescription("");
-      setSections([]);
-      alert("Form created successfully!");
+      if (mode === "edit" && initialForm) {
+        await updateForm(initialForm.id, payload);
+        onFormUpdated?.();
+        alert("Form updated successfully!");
+      } else {
+        await createForm(payload);
 
-      // Call callback if provided
-      onFormCreated?.();
+        // Reset form on success
+        resetForm();
+        alert("Form created successfully!");
+
+        // Call callback if provided
+        onFormCreated?.();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
@@ -118,12 +149,21 @@ export function FormCreator({ onFormCreated }: FormCreatorProps = {}) {
   };
 
   const resetForm = () => {
-    setFormType("");
-    setFormTitle("");
-    setFormTitleJa("");
-    setFormDescription("");
-    setFormDescriptionJa("");
-    setSections([]);
+    if (mode === "edit" && initialForm) {
+      setFormType(initialForm.formType);
+      setFormTitle(initialForm.formData.title ?? "");
+      setFormTitleJa(initialForm.formData.titleJa ?? "");
+      setFormDescription(initialForm.formData.description ?? "");
+      setFormDescriptionJa(initialForm.formData.descriptionJa ?? "");
+      setSections(initialForm.formData.sections ?? []);
+    } else {
+      setFormType("");
+      setFormTitle("");
+      setFormTitleJa("");
+      setFormDescription("");
+      setFormDescriptionJa("");
+      setSections([]);
+    }
     setError(null);
   };
 
@@ -182,9 +222,23 @@ export function FormCreator({ onFormCreated }: FormCreatorProps = {}) {
         {/* Submit Button */}
         <div className="flex gap-3">
           <Button type="submit" disabled={isSubmitting} className="flex-1">
-            {isSubmitting ? "Creating Form..." : "Create Form"}
+            {isSubmitting ? (
+              <span className="flex items-center justify-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {mode === "edit" ? "Saving..." : "Creating Form..."}
+              </span>
+            ) : mode === "edit" ? (
+              "Save Changes"
+            ) : (
+              "Create Form"
+            )}
           </Button>
-          <Button type="button" variant="outline" onClick={resetForm}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={resetForm}
+            disabled={isSubmitting}
+          >
             Clear
           </Button>
         </div>

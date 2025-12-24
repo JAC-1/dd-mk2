@@ -4,6 +4,7 @@ import { isAdmin } from "@/app/api/services/auth-guard";
 import {
   createFormRecord,
   deleteFormRecord,
+  updateFormRecord,
   getAdminForms,
 } from "./services/form-service";
 import { CreateFormRequest } from "@/types/form";
@@ -108,6 +109,47 @@ export async function DELETE(request: Request) {
   } catch (error) {
     console.error("Error deleting form:", error);
     return createErrorResponse("Failed to delete form", 500);
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const auth = await authenticateUser();
+    if ("error" in auth) {
+      return createErrorResponse("Unauthorized", 401);
+    }
+
+    if (!isAdmin(auth.userRole)) {
+      return createErrorResponse("Forbidden", 403);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch (error) {
+      return createErrorResponse("Invalid JSON in request body", 400);
+    }
+
+    const { id, formType, formData }: CreateFormRequest & { id?: string } = body;
+
+    if (!id) {
+      return createErrorResponse("Form id is required", 400);
+    }
+
+    const validationError = validateCreateFormRequest(formType, formData?.title);
+    if (validationError) {
+      return createErrorResponse(validationError, 400);
+    }
+
+    const updated = await updateFormRecord(auth.userId, id, formType, formData);
+    if (!updated) {
+      return createErrorResponse("Form not found", 404);
+    }
+
+    return createSuccessResponse({ success: true, form: updated });
+  } catch (error) {
+    console.error("Error updating form:", error);
+    return createErrorResponse("Failed to update form", 500);
   }
 }
 

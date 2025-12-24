@@ -41,3 +41,21 @@ export async function deleteForm(id: string) {
 
   return response.json();
 }
+
+export async function updateForm(
+  id: string,
+  data: CreateFormRequest
+): Promise<CreateFormResponse> {
+  const response = await fetch("/api/admin/forms", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...data, id }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || "Failed to update form");
+  }
+
+  return response.json();
+}

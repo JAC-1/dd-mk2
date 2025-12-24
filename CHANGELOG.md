@@ -1,3 +1,72 @@
+## [2025-12-24] - student_id migration and RLS hardening
+
+- **Task**: Renamed student identity column to `student_id`, aligned runtime schema and queries, and tightened RLS to enforce zero-trust ownership on students, documents, and form submissions.
+- **Files Modified**:
+  - `app/db/schema.ts`
+  - `app/api/documents/route.ts`
+  - `app/api/students/documents/route.ts`
+  - `app/dashboard/documents/page.tsx`
+  - `app/dashboard/page.tsx`
+  - `app/api/admin/students/services.ts`
+  - `drizzle/schema.ts`
+- **Notes**:
+  - Student lookups now use `student_id` (auth UID) end-to-end.
+  - RLS checks scope students, documents, and form submissions to the requesting auth user; admin policies remain permissive for management.
+  - Maintains zero-trust guard and ENCRYPT posture for document delivery flows.
+
+## [2025-12-22] - Admin forms edit + UI refactor
+
+- **Task**: Added form editing capability, refactored admin forms UI into modular components, and replaced the delete action with an icon-based control and confirmation dialogs.
+- **Files Created**:
+  - `components/admin/admin-dashboard/forms/form-list.tsx` (extracts list, card, and empty/skeleton states)
+  - `components/admin/admin-dashboard/forms/form-dialogs.tsx` (view, delete, and edit dialogs)
+  - `components/admin/admin-dashboard/forms/utils.ts` (shared helpers and AdminForm type)
+- **Files Modified**:
+  - `app/api/admin/forms/services/form-service.ts` (added `updateFormRecord`)
+  - `app/api/admin/forms/route.ts` (added PATCH handler with auth/ownership checks)
+  - `lib/api/forms.ts` (added `updateForm` client helper)
+  - `components/forms/form-creator/form-creator.tsx` (edit mode support, spinner, reset behavior)
+  - `app/admin-dashboard/forms/page.tsx` (now a slim orchestrator using extracted components)
+- **Features**:
+  - **Edit Flow**: PATCH endpoint with ownership guard, edit dialog reusing FormCreator in edit mode
+  - **Delete UX**: Trash icon button with spinner, centralized confirmation dialog
+  - **Refactor**: Reduced tab/content nesting by moving cards/dialogs into reusable components
+- **Notes**:
+  - Date formatting uses UTC to avoid client/server locale mismatches
+  - Maintains zero-trust auth via existing guards
+
+## [2025-12-22] - Form deletion with confirmation dialog
+
+- **Task**: Added form deletion functionality to admin dashboard with confirmation dialog following pragmatic design principles.
+- **Files Modified**:
+  - `app/api/admin/forms/services/form-service.ts` (added `deleteFormRecord` function with ownership verification)
+  - `app/api/admin/forms/route.ts` (added DELETE handler with authentication and authorization)
+  - `lib/api/forms.ts` (added `deleteForm` client wrapper function with safe URL encoding)
+  - `app/admin-dashboard/forms/page.tsx` (added delete button, confirmation dialog, and local state update)
+  - `CLAUDE.md` (added Development Philosophy section with pragmatism principles)
+- **Features**:
+  - **Delete Button**: Destructive variant button labeled "Delete" on each form card
+  - **Confirmation Dialog**: Simple confirmation with form title and permanent deletion warning
+  - **Ownership Verification**: Backend checks admin owns form before deletion
+  - **Cascading Deletes**: Form submissions automatically deleted via database CASCADE
+  - **Direct State Update**: Form removed from list immediately without full reload
+  - **Loading States**: "Deleting..." button state during deletion
+  - **Error Handling**: Clear error messages inline in dialog
+- **Security**:
+  - Full authentication and admin role verification on DELETE endpoint
+  - Query parameter validation (required form ID)
+  - Ownership check before deletion (admin can only delete own forms)
+  - SQL injection prevention via Drizzle ORM parameterized queries
+- **Design Decisions**:
+  - Minimal API response (only returns success, no submission count)
+  - Filter local state instead of reloading forms list (performance optimization)
+  - Simple, focused confirmation dialog (no form preview, no detailed warning)
+  - Used `encodeURIComponent` for safe URL parameter handling
+- **Notes**:
+  - Follows zero-trust security model with ownership verification
+  - Pragmatic approach prioritizes simplicity and performance over elaborate UX
+  - Future form editing still pending
+
 ## [2025-12-18] - Student document dashboard with real data and expandable rows
 
 - **Task**: Replaced mock document data in student dashboards with real database data, implemented expandable rows for multi-file document types, and added proper status display with decline reasons.
