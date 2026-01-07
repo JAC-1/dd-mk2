@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import {
     Card,
     CardContent,
@@ -79,10 +80,23 @@ function FormCard({
     onDelete: (form: AdminForm) => void;
     deleting: boolean;
 }) {
+    const router = useRouter();
     const data = parseFormData(form.formData);
 
+    const handleCardClick = () => {
+        router.push(`/admin-dashboard/forms/${form.id}/submissions`);
+    };
+
+    const handleButtonClick = (e: React.MouseEvent, action: () => void) => {
+        e.stopPropagation();
+        action();
+    };
+
     return (
-        <Card className="hover:shadow-md transition-shadow">
+        <Card
+            className="hover:shadow-md transition-shadow cursor-pointer"
+            onClick={handleCardClick}
+        >
             <CardHeader className="pb-3">
                 <div className="flex items-start justify-between">
                     <div className="flex-1">
@@ -112,7 +126,9 @@ function FormCard({
                         <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => onView(form)}
+                            onClick={(e) =>
+                                handleButtonClick(e, () => onView(form))
+                            }
                             disabled={deleting}
                         >
                             <Eye className="h-4 w-4 mr-1" />
@@ -121,7 +137,9 @@ function FormCard({
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => onEdit(form)}
+                            onClick={(e) =>
+                                handleButtonClick(e, () => onEdit(form))
+                            }
                             disabled={deleting}
                         >
                             <Pencil className="h-4 w-4 mr-1" />
@@ -130,7 +148,9 @@ function FormCard({
                         <Button
                             variant="destructive"
                             size="icon"
-                            onClick={() => onDelete(form)}
+                            onClick={(e) =>
+                                handleButtonClick(e, () => onDelete(form))
+                            }
                             disabled={deleting}
                             aria-label="Delete form"
                         >
