@@ -24,14 +24,12 @@ interface SubmissionDetailDialogProps {
             email: string | null;
         };
     } | null;
-    language?: "en" | "ja";
 }
 
 export default function SubmissionDetailDialog({
     open,
     onOpenChange,
     submission,
-    language = "en",
 }: SubmissionDetailDialogProps) {
     if (!submission) return null;
 
@@ -46,22 +44,15 @@ export default function SubmissionDetailDialog({
     };
 
     // Build a map of field IDs to their labels from the form definition
-    const buildFieldLabelMap = (lang: "en" | "ja") => {
+    const buildFieldLabelMap = () => {
         const map: Record<string, string> = {};
         if (!submission.formDefinition?.sections) return map;
 
         submission.formDefinition.sections.forEach((section: any) => {
             if (section.fields) {
                 section.fields.forEach((field: any) => {
-                    if (lang === "ja") {
-                        map[field.id] =
-                            field.titleJa ||
-                            field.title ||
-                            field.label ||
-                            field.id;
-                    } else {
-                        map[field.id] = field.title || field.label || field.id;
-                    }
+                    // Support legacy data with titleJa
+                    map[field.id] = field.title || field.titleJa || field.label || field.id;
                 });
             }
         });
@@ -70,7 +61,7 @@ export default function SubmissionDetailDialog({
     };
 
     // Build a map of choice IDs to their labels for resolving stored choice IDs
-    const buildChoiceLabelMap = (lang: "en" | "ja") => {
+    const buildChoiceLabelMap = () => {
         const map: Record<string, string> = {};
         if (!submission.formDefinition?.sections) return map;
 
@@ -79,10 +70,8 @@ export default function SubmissionDetailDialog({
                 section.fields.forEach((field: any) => {
                     if (field.choices) {
                         field.choices.forEach((choice: any) => {
-                            const label =
-                                lang === "ja"
-                                    ? choice.labelJa || choice.label
-                                    : choice.label || choice.labelJa;
+                            // Support legacy data with labelJa
+                            const label = choice.label || choice.labelJa;
                             // Map both the choice ID and the choice value to the label
                             if (choice.id) map[choice.id] = label || choice.id;
                             if (choice.value) map[choice.value] = label || choice.value;
@@ -95,8 +84,8 @@ export default function SubmissionDetailDialog({
         return map;
     };
 
-    const fieldLabelMap = buildFieldLabelMap(language);
-    const choiceLabelMap = buildChoiceLabelMap(language);
+    const fieldLabelMap = buildFieldLabelMap();
+    const choiceLabelMap = buildChoiceLabelMap();
 
     // Resolve a value to its display label (handles choice IDs)
     const resolveValue = (value: any): string => {

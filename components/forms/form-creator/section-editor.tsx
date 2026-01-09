@@ -45,60 +45,30 @@ export function FormSectionEditor({
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor={`section-title-${section.id}`}>Section Title</Label>
-            <Input
-              id={`section-title-${section.id}`}
-              placeholder="Enter section title (English)"
-              value={section.title}
-              onChange={(e) => onUpdateSection(sectionIndex, { title: e.target.value })}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor={`section-title-ja-${section.id}`}>セクションタイトル</Label>
-            <Input
-              id={`section-title-ja-${section.id}`}
-              placeholder="セクションタイトルを入力"
-              value={section.titleJa || ""}
-              onChange={(e) => onUpdateSection(sectionIndex, { titleJa: e.target.value })}
-            />
-          </div>
+        <div className="space-y-2">
+          <Label htmlFor={`section-title-${section.id}`}>セクションタイトル</Label>
+          <Input
+            id={`section-title-${section.id}`}
+            placeholder="セクションタイトルを入力"
+            value={section.title}
+            onChange={(e) => onUpdateSection(sectionIndex, { title: e.target.value })}
+          />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor={`section-description-${section.id}`}>
-              Section Description
-            </Label>
-            <textarea
-              id={`section-description-${section.id}`}
-              placeholder="Enter section description (English)"
-              value={section.description}
-              onChange={(e) =>
-                onUpdateSection(sectionIndex, { description: e.target.value })
-              }
-              rows={3}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor={`section-description-ja-${section.id}`}>
-              説明
-            </Label>
-            <textarea
-              id={`section-description-ja-${section.id}`}
-              placeholder="セクションの説明を入力"
-              value={section.descriptionJa || ""}
-              onChange={(e) =>
-                onUpdateSection(sectionIndex, { descriptionJa: e.target.value })
-              }
-              rows={3}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
-            />
-          </div>
+        <div className="space-y-2">
+          <Label htmlFor={`section-description-${section.id}`}>
+            説明
+          </Label>
+          <textarea
+            id={`section-description-${section.id}`}
+            placeholder="セクションの説明を入力"
+            value={section.description}
+            onChange={(e) =>
+              onUpdateSection(sectionIndex, { description: e.target.value })
+            }
+            rows={3}
+            className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+          />
         </div>
 
         {/* Fields in Section */}

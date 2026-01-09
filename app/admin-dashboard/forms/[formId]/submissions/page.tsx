@@ -50,7 +50,6 @@ export default function FormSubmissionsPage() {
     const [selectedSubmission, setSelectedSubmission] =
         useState<Submission | null>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [language, setLanguage] = useState<"en" | "ja">("en");
 
     useEffect(() => {
         loadSubmissions();
@@ -137,25 +136,15 @@ export default function FormSubmissionsPage() {
         }
     };
 
-    const buildFieldLabelMap = (
-        formDefinition: any,
-        lang: "en" | "ja" = "en",
-    ) => {
+    const buildFieldLabelMap = (formDefinition: any) => {
         const map: Record<string, string> = {};
         if (!formDefinition?.sections) return map;
 
         formDefinition.sections.forEach((section: any) => {
             if (section.fields) {
                 section.fields.forEach((field: any) => {
-                    if (lang === "ja") {
-                        map[field.id] =
-                            field.titleJa ||
-                            field.title ||
-                            field.label ||
-                            field.id;
-                    } else {
-                        map[field.id] = field.title || field.label || field.id;
-                    }
+                    // Support legacy data with titleJa
+                    map[field.id] = field.title || field.titleJa || field.label || field.id;
                 });
             }
         });
@@ -163,10 +152,7 @@ export default function FormSubmissionsPage() {
         return map;
     };
 
-    const buildChoiceLabelMap = (
-        formDefinition: any,
-        lang: "en" | "ja" = "en",
-    ) => {
+    const buildChoiceLabelMap = (formDefinition: any) => {
         const map: Record<string, string> = {};
         if (!formDefinition?.sections) return map;
 
@@ -175,10 +161,8 @@ export default function FormSubmissionsPage() {
                 section.fields.forEach((field: any) => {
                     if (field.choices) {
                         field.choices.forEach((choice: any) => {
-                            const label =
-                                lang === "ja"
-                                    ? choice.labelJa || choice.label
-                                    : choice.label || choice.labelJa;
+                            // Support legacy data with labelJa
+                            const label = choice.label || choice.labelJa;
                             if (choice.id) map[choice.id] = label || choice.id;
                             if (choice.value)
                                 map[choice.value] = label || choice.value;
@@ -202,15 +186,11 @@ export default function FormSubmissionsPage() {
     };
 
     const handleExportCSV = () => {
+        if (submissions.length === 0) return;
+
         // Get field and choice label maps from the first submission
-        const fieldLabelMap =
-            submissions.length > 0
-                ? buildFieldLabelMap(submissions[0].formDefinition, language)
-                : {};
-        const choiceLabelMap =
-            submissions.length > 0
-                ? buildChoiceLabelMap(submissions[0].formDefinition, language)
-                : {};
+        const fieldLabelMap = buildFieldLabelMap(submissions[0].formDefinition);
+        const choiceLabelMap = buildChoiceLabelMap(submissions[0].formDefinition);
 
         const csvData = submissions.map((sub) => {
             const baseData = {
@@ -220,17 +200,27 @@ export default function FormSubmissionsPage() {
                 "Submission ID": sub.id,
             };
 
-            // Map form data keys to their labels and resolve choice IDs
+            // Iterate through form definition to preserve field order
             const formDataWithLabels: Record<string, any> = {};
-            Object.entries(sub.formData)
-                .filter(([key]) => !key.startsWith("_"))
-                .forEach(([key, value]) => {
-                    const label = fieldLabelMap[key] || key;
-                    formDataWithLabels[label] = resolveValue(
-                        value,
-                        choiceLabelMap,
-                    );
+
+            if (sub.formDefinition?.sections) {
+                sub.formDefinition.sections.forEach((section: any) => {
+                    if (section.fields) {
+                        section.fields.forEach((field: any) => {
+                            const fieldId = field.id;
+                            const label = fieldLabelMap[fieldId] || fieldId;
+                            const value = sub.formData[fieldId];
+
+                            // Only include if not an internal field (starting with _)
+                            if (!fieldId.startsWith("_")) {
+                                formDataWithLabels[label] = value !== undefined
+                                    ? resolveValue(value, choiceLabelMap)
+                                    : "";
+                            }
+                        });
+                    }
                 });
+            }
 
             return { ...baseData, ...formDataWithLabels };
         });
@@ -270,47 +260,24 @@ export default function FormSubmissionsPage() {
                         <div>
                             <CardTitle className="flex items-center gap-2">
                                 <FileText className="h-5 w-5" />
-                                Submissions
+                                提出一覧
                             </CardTitle>
                             <CardDescription>
-                                {submissions.length} submission
-                                {submissions.length !== 1 ? "s" : ""} received
+                                {submissions.length} 件の提出
                             </CardDescription>
                         </div>
-                        <div className="flex items-center gap-2">
-                            <div className="flex gap-2 bg-muted p-1 rounded-md">
-                                <Button
-                                    size="sm"
-                                    variant={
-                                        language === "en" ? "default" : "ghost"
-                                    }
-                                    onClick={() => setLanguage("en")}
-                                >
-                                    English
-                                </Button>
-                                <Button
-                                    size="sm"
-                                    variant={
-                                        language === "ja" ? "default" : "ghost"
-                                    }
-                                    onClick={() => setLanguage("ja")}
-                                >
-                                    日本語
-                                </Button>
-                            </div>
-                            <Button
-                                onClick={handleExportCSV}
-                                disabled={
-                                    submissions.length === 0 ||
-                                    loading ||
-                                    decrypting
-                                }
-                                variant="outline"
-                            >
-                                <Download className="h-4 w-4 mr-2" />
-                                Export CSV
-                            </Button>
-                        </div>
+                        <Button
+                            onClick={handleExportCSV}
+                            disabled={
+                                submissions.length === 0 ||
+                                loading ||
+                                decrypting
+                            }
+                            variant="outline"
+                        >
+                            <Download className="h-4 w-4 mr-2" />
+                            CSV出力
+                        </Button>
                     </div>
                 </CardHeader>
                 <CardContent>
@@ -395,7 +362,6 @@ export default function FormSubmissionsPage() {
                 open={isDialogOpen}
                 onOpenChange={setIsDialogOpen}
                 submission={selectedSubmission}
-                language={language}
             />
         </div>
     );

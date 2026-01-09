@@ -148,73 +148,90 @@ export function FormRenderer({ formId, formData, userEmail }: FormRendererProps)
     }
   };
 
-  const renderShortAnswer = (field: FormField) => (
-    <div key={field.id} className="space-y-2">
-      <Label htmlFor={field.id} className="text-base font-medium">
-        {field.titleJa || field.title}
-        {field.required && <span className="text-destructive ml-1">*</span>}
-      </Label>
-      {(field.subtitleJa || field.subtitle) && (
-        <p className="text-sm text-muted-foreground">
-          {field.subtitleJa || field.subtitle}
-        </p>
-      )}
-      <Input
-        id={field.id}
-        placeholder={field.label}
-        value={(responses[field.id] as string) || ""}
-        onChange={(e) => handleInputChange(field.id, e.target.value)}
-        className={errors[field.id] ? "border-destructive" : ""}
-      />
-      {errors[field.id] && (
-        <p className="text-sm text-destructive">{errors[field.id]}</p>
-      )}
-    </div>
-  );
+  const renderShortAnswer = (field: FormField) => {
+    // Support legacy data with titleJa/subtitleJa
+    const fieldTitle = (field as any).title || (field as any).titleJa || "";
+    const fieldSubtitle = (field as any).subtitle || (field as any).subtitleJa || "";
 
-  const renderLongAnswer = (field: FormField) => (
-    <div key={field.id} className="space-y-2">
-      <Label htmlFor={field.id} className="text-base font-medium">
-        {field.titleJa || field.title}
-        {field.required && <span className="text-destructive ml-1">*</span>}
-      </Label>
-      {(field.subtitleJa || field.subtitle) && (
-        <p className="text-sm text-muted-foreground">
-          {field.subtitleJa || field.subtitle}
-        </p>
-      )}
-      <Textarea
-        id={field.id}
-        placeholder={field.label}
-        value={(responses[field.id] as string) || ""}
-        onChange={(e) => handleInputChange(field.id, e.target.value)}
-        className={`min-h-[100px] ${errors[field.id] ? "border-destructive" : ""}`}
-        rows={4}
-      />
-      {errors[field.id] && (
-        <p className="text-sm text-destructive">{errors[field.id]}</p>
-      )}
-    </div>
-  );
+    return (
+      <div key={field.id} className="space-y-2">
+        <Label htmlFor={field.id} className="text-base font-medium">
+          {fieldTitle}
+          {field.required && <span className="text-destructive ml-1">*</span>}
+        </Label>
+        {fieldSubtitle && (
+          <p className="text-sm text-muted-foreground">
+            {fieldSubtitle}
+          </p>
+        )}
+        <Input
+          id={field.id}
+          placeholder={field.label}
+          value={(responses[field.id] as string) || ""}
+          onChange={(e) => handleInputChange(field.id, e.target.value)}
+          className={errors[field.id] ? "border-destructive" : ""}
+        />
+        {errors[field.id] && (
+          <p className="text-sm text-destructive">{errors[field.id]}</p>
+        )}
+      </div>
+    );
+  };
+
+  const renderLongAnswer = (field: FormField) => {
+    // Support legacy data with titleJa/subtitleJa
+    const fieldTitle = (field as any).title || (field as any).titleJa || "";
+    const fieldSubtitle = (field as any).subtitle || (field as any).subtitleJa || "";
+
+    return (
+      <div key={field.id} className="space-y-2">
+        <Label htmlFor={field.id} className="text-base font-medium">
+          {fieldTitle}
+          {field.required && <span className="text-destructive ml-1">*</span>}
+        </Label>
+        {fieldSubtitle && (
+          <p className="text-sm text-muted-foreground">
+            {fieldSubtitle}
+          </p>
+        )}
+        <Textarea
+          id={field.id}
+          placeholder={field.label}
+          value={(responses[field.id] as string) || ""}
+          onChange={(e) => handleInputChange(field.id, e.target.value)}
+          className={`min-h-[100px] ${errors[field.id] ? "border-destructive" : ""}`}
+          rows={4}
+        />
+        {errors[field.id] && (
+          <p className="text-sm text-destructive">{errors[field.id]}</p>
+        )}
+      </div>
+    );
+  };
 
   const renderCheckboxes = (field: FormField) => {
     const currentValues = (responses[field.id] as string[]) || [];
+    // Support legacy data with titleJa/subtitleJa
+    const fieldTitle = (field as any).title || (field as any).titleJa || "";
+    const fieldSubtitle = (field as any).subtitle || (field as any).subtitleJa || "";
 
     return (
       <div key={field.id} className="space-y-3">
         <Label className="text-base font-medium">
-          {field.titleJa || field.title}
+          {fieldTitle}
           {field.required && <span className="text-destructive ml-1">*</span>}
         </Label>
-        {(field.subtitleJa || field.subtitle) && (
+        {fieldSubtitle && (
           <p className="text-sm text-muted-foreground">
-            {field.subtitleJa || field.subtitle}
+            {fieldSubtitle}
           </p>
         )}
         <div className="space-y-2">
           {field.choices?.map((choice: FormFieldChoice) => {
+            // Support legacy data with labelJa
+            const choiceLabel = (choice as any).label || (choice as any).labelJa || "";
             // Use value if set, otherwise fall back to label for human-readable storage
-            const choiceValue = choice.value || choice.labelJa || choice.label || choice.id;
+            const choiceValue = choice.value || choiceLabel || choice.id;
             return (
               <div key={choice.id} className="flex items-center space-x-2">
                 <Checkbox
@@ -228,7 +245,7 @@ export function FormRenderer({ formId, formData, userEmail }: FormRendererProps)
                   htmlFor={`${field.id}-${choice.id}`}
                   className="text-sm font-normal cursor-pointer"
                 >
-                  {choice.labelJa || choice.label}
+                  {choiceLabel}
                 </Label>
               </div>
             );
@@ -241,43 +258,51 @@ export function FormRenderer({ formId, formData, userEmail }: FormRendererProps)
     );
   };
 
-  const renderDropdown = (field: FormField) => (
-    <div key={field.id} className="space-y-2">
-      <Label htmlFor={field.id} className="text-base font-medium">
-        {field.titleJa || field.title}
-        {field.required && <span className="text-destructive ml-1">*</span>}
-      </Label>
-      {(field.subtitleJa || field.subtitle) && (
-        <p className="text-sm text-muted-foreground">
-          {field.subtitleJa || field.subtitle}
-        </p>
-      )}
-      <Select
-        value={(responses[field.id] as string) || ""}
-        onValueChange={(value) => handleInputChange(field.id, value)}
-      >
-        <SelectTrigger
-          className={errors[field.id] ? "border-destructive" : ""}
+  const renderDropdown = (field: FormField) => {
+    // Support legacy data with titleJa/subtitleJa
+    const fieldTitle = (field as any).title || (field as any).titleJa || "";
+    const fieldSubtitle = (field as any).subtitle || (field as any).subtitleJa || "";
+
+    return (
+      <div key={field.id} className="space-y-2">
+        <Label htmlFor={field.id} className="text-base font-medium">
+          {fieldTitle}
+          {field.required && <span className="text-destructive ml-1">*</span>}
+        </Label>
+        {fieldSubtitle && (
+          <p className="text-sm text-muted-foreground">
+            {fieldSubtitle}
+          </p>
+        )}
+        <Select
+          value={(responses[field.id] as string) || ""}
+          onValueChange={(value) => handleInputChange(field.id, value)}
         >
-          <SelectValue placeholder={field.label || "Select an option"} />
-        </SelectTrigger>
-        <SelectContent>
-          {field.choices?.map((choice: FormFieldChoice) => {
-            // Use value if set, otherwise fall back to label for human-readable storage
-            const choiceValue = choice.value || choice.labelJa || choice.label || choice.id;
-            return (
-              <SelectItem key={choice.id} value={choiceValue}>
-                {choice.labelJa || choice.label}
-              </SelectItem>
-            );
-          })}
-        </SelectContent>
-      </Select>
-      {errors[field.id] && (
-        <p className="text-sm text-destructive">{errors[field.id]}</p>
-      )}
-    </div>
-  );
+          <SelectTrigger
+            className={errors[field.id] ? "border-destructive" : ""}
+          >
+            <SelectValue placeholder={field.label || "オプションを選択"} />
+          </SelectTrigger>
+          <SelectContent>
+            {field.choices?.map((choice: FormFieldChoice) => {
+              // Support legacy data with labelJa
+              const choiceLabel = (choice as any).label || (choice as any).labelJa || "";
+              // Use value if set, otherwise fall back to label for human-readable storage
+              const choiceValue = choice.value || choiceLabel || choice.id;
+              return (
+                <SelectItem key={choice.id} value={choiceValue}>
+                  {choiceLabel}
+                </SelectItem>
+              );
+            })}
+          </SelectContent>
+        </Select>
+        {errors[field.id] && (
+          <p className="text-sm text-destructive">{errors[field.id]}</p>
+        )}
+      </div>
+    );
+  };
 
   const renderField = (field: FormField) => {
     switch (field.type) {
@@ -294,33 +319,43 @@ export function FormRenderer({ formId, formData, userEmail }: FormRendererProps)
     }
   };
 
-  const renderSection = (section: FormSection) => (
-    <Card key={section.id} className="mb-6">
-      <CardHeader>
-        <CardTitle className="text-lg">
-          {section.titleJa || section.title}
-        </CardTitle>
-        {(section.descriptionJa || section.description) && (
-          <CardDescription>
-            {section.descriptionJa || section.description}
-          </CardDescription>
-        )}
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {section.fields.map(renderField)}
-      </CardContent>
-    </Card>
-  );
+  const renderSection = (section: FormSection) => {
+    // Support legacy data with titleJa/descriptionJa
+    const sectionTitle = (section as any).title || (section as any).titleJa || "";
+    const sectionDescription = (section as any).description || (section as any).descriptionJa || "";
+
+    return (
+      <Card key={section.id} className="mb-6">
+        <CardHeader>
+          <CardTitle className="text-lg">
+            {sectionTitle}
+          </CardTitle>
+          {sectionDescription && (
+            <CardDescription>
+              {sectionDescription}
+            </CardDescription>
+          )}
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {section.fields.map(renderField)}
+        </CardContent>
+      </Card>
+    );
+  };
+
+  // Support legacy data with titleJa/descriptionJa
+  const formTitle = (formData as any).title || (formData as any).titleJa || "";
+  const formDescription = (formData as any).description || (formData as any).descriptionJa || "";
 
   return (
     <form onSubmit={handleSubmit} className="max-w-3xl mx-auto space-y-6">
       <div className="text-center space-y-2 mb-8">
         <h1 className="text-2xl font-bold">
-          {formData.titleJa || formData.title}
+          {formTitle}
         </h1>
-        {(formData.descriptionJa || formData.description) && (
+        {formDescription && (
           <p className="text-muted-foreground">
-            {formData.descriptionJa || formData.description}
+            {formDescription}
           </p>
         )}
       </div>

@@ -2,6 +2,13 @@ import { FormField, FormFieldType } from "@/types/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Trash2 } from "lucide-react";
 import { FieldChoices } from "./field-options";
 
@@ -35,14 +42,14 @@ export function FormFieldEditor({
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="space-y-3">
         <div className="space-y-2">
           <Label htmlFor={`field-title-${field.id}`} className="text-xs">
-            Title (English)
+            タイトル
           </Label>
           <Input
             id={`field-title-${field.id}`}
-            placeholder="Field title"
+            placeholder="フィールドタイトル"
             value={field.title}
             onChange={(e) =>
               onUpdate(sectionIndex, fieldIndex, { title: e.target.value })
@@ -52,27 +59,12 @@ export function FormFieldEditor({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor={`field-title-ja-${field.id}`} className="text-xs">
-            タイトル (Japanese)
-          </Label>
-          <Input
-            id={`field-title-ja-${field.id}`}
-            placeholder="フィールドタイトル"
-            value={field.titleJa || ""}
-            onChange={(e) =>
-              onUpdate(sectionIndex, fieldIndex, { titleJa: e.target.value })
-            }
-            className="text-sm"
-          />
-        </div>
-
-        <div className="space-y-2">
           <Label htmlFor={`field-subtitle-${field.id}`} className="text-xs">
-            Subtitle (English)
+            サブタイトル
           </Label>
           <Input
             id={`field-subtitle-${field.id}`}
-            placeholder="Field subtitle"
+            placeholder="フィールドのサブタイトル"
             value={field.subtitle}
             onChange={(e) =>
               onUpdate(sectionIndex, fieldIndex, { subtitle: e.target.value })
@@ -81,55 +73,45 @@ export function FormFieldEditor({
           />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor={`field-subtitle-ja-${field.id}`} className="text-xs">
-            サブタイトル (Japanese)
-          </Label>
-          <Input
-            id={`field-subtitle-ja-${field.id}`}
-            placeholder="フィールドのサブタイトル"
-            value={field.subtitleJa || ""}
-            onChange={(e) =>
-              onUpdate(sectionIndex, fieldIndex, { subtitleJa: e.target.value })
-            }
-            className="text-sm"
-          />
-        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label htmlFor={`field-label-${field.id}`} className="text-xs">
+              ラベル
+            </Label>
+            <Input
+              id={`field-label-${field.id}`}
+              placeholder="フィールドラベル"
+              value={field.label}
+              onChange={(e) =>
+                onUpdate(sectionIndex, fieldIndex, { label: e.target.value })
+              }
+              className="text-sm"
+            />
+          </div>
 
-        <div className="space-y-2">
-          <Label htmlFor={`field-label-${field.id}`} className="text-xs">
-            Label
-          </Label>
-          <Input
-            id={`field-label-${field.id}`}
-            placeholder="Field label"
-            value={field.label}
-            onChange={(e) =>
-              onUpdate(sectionIndex, fieldIndex, { label: e.target.value })
-            }
-            className="text-sm"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor={`field-type-${field.id}`} className="text-xs">
-            Type
-          </Label>
-          <select
-            id={`field-type-${field.id}`}
-            value={field.type}
-            onChange={(e) =>
-              onUpdate(sectionIndex, fieldIndex, {
-                type: e.target.value as FormFieldType,
-              })
-            }
-            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <option value="shortanswer">Short Answer</option>
-            <option value="longanswer">Long Answer</option>
-            <option value="checkboxes">Checkboxes</option>
-            <option value="dropdown">Dropdown</option>
-          </select>
+          <div className="space-y-2">
+            <Label htmlFor={`field-type-${field.id}`} className="text-xs">
+              タイプ
+            </Label>
+            <Select
+              value={field.type}
+              onValueChange={(value) =>
+                onUpdate(sectionIndex, fieldIndex, {
+                  type: value as FormFieldType,
+                })
+              }
+            >
+              <SelectTrigger className="h-9 text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="shortanswer">短い回答</SelectItem>
+                <SelectItem value="longanswer">長い回答</SelectItem>
+                <SelectItem value="checkboxes">チェックボックス</SelectItem>
+                <SelectItem value="dropdown">ドロップダウン</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
 
@@ -143,7 +125,7 @@ export function FormFieldEditor({
             }
             className="rounded border-input"
           />
-          <span className="text-sm font-medium">Required</span>
+          <span className="text-sm font-medium">必須</span>
         </label>
       </div>
 

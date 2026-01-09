@@ -321,12 +321,10 @@ export default async function DashboardPage({
                                     {previewForms.map((form) => (
                                         <TableRow key={form.id}>
                                             <TableCell className="font-medium">
-                                                {form.formData.titleJa ||
-                                                    form.formData.title}
+                                                {(form.formData as any).title || (form.formData as any).titleJa || ""}
                                             </TableCell>
                                             <TableCell className="hidden md:table-cell text-muted-foreground max-w-[520px] whitespace-normal">
-                                                {form.formData.descriptionJa ||
-                                                    form.formData.description}
+                                                {(form.formData as any).description || (form.formData as any).descriptionJa || ""}
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <Button asChild size="sm">

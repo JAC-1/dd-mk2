@@ -3,7 +3,6 @@ export type FormFieldType = "shortanswer" | "checkboxes" | "longanswer" | "dropd
 export interface FormFieldChoice {
   id: string;
   label: string;
-  labelJa?: string;
   value: string;
   [key: string]: any;
 }
@@ -11,9 +10,7 @@ export interface FormFieldChoice {
 export interface FormField {
   id: string;
   title: string;
-  titleJa?: string;
   subtitle: string;
-  subtitleJa?: string;
   label: string;
   type: FormFieldType;
   required?: boolean;
@@ -23,17 +20,13 @@ export interface FormField {
 export interface FormSection {
   id: string;
   title: string;
-  titleJa?: string;
   description: string;
-  descriptionJa?: string;
   fields: FormField[];
 }
 
 export interface FormData {
   title: string;
-  titleJa?: string;
   description: string;
-  descriptionJa?: string;
   sections: FormSection[];
 }
 

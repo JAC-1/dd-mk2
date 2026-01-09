@@ -42,7 +42,7 @@ export function FieldChoices({ choices, onChoicesChange }: FieldChoicesProps) {
   return (
     <div className="space-y-3 p-3 bg-muted/50 rounded-lg border border-border">
       <div className="flex items-center justify-between">
-        <Label className="text-sm font-medium">Choices</Label>
+        <Label className="text-sm font-medium">選択肢</Label>
         <Button
           type="button"
           variant="outline"
@@ -51,14 +51,14 @@ export function FieldChoices({ choices, onChoicesChange }: FieldChoicesProps) {
           className="text-xs"
         >
           <Plus className="w-3 h-3 mr-1" />
-          Add Choice
+          選択肢を追加
         </Button>
       </div>
 
       <div className="space-y-2">
         {choices.length === 0 ? (
           <p className="text-xs text-muted-foreground italic">
-            No choices yet. Click "Add Choice" to get started.
+            選択肢がありません。「選択肢を追加」をクリックして開始してください。
           </p>
         ) : (
           choices.map((choice) => (
@@ -67,7 +67,7 @@ export function FieldChoices({ choices, onChoicesChange }: FieldChoicesProps) {
               className="bg-background border border-border rounded-lg overflow-hidden"
             >
               {/* Choice Header */}
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-2 items-center p-3">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-2 items-center p-3">
                 <Button
                   type="button"
                   variant="ghost"
@@ -83,7 +83,7 @@ export function FieldChoices({ choices, onChoicesChange }: FieldChoicesProps) {
                 </Button>
 
                 <Input
-                  placeholder="Label (what user sees)"
+                  placeholder="ラベル（ユーザーに表示）"
                   value={choice.label}
                   onChange={(e) =>
                     updateChoice(choice.id, "label", e.target.value)
@@ -92,16 +92,7 @@ export function FieldChoices({ choices, onChoicesChange }: FieldChoicesProps) {
                 />
 
                 <Input
-                  placeholder="日本語 (Japanese)"
-                  value={choice.labelJa || ""}
-                  onChange={(e) =>
-                    updateChoice(choice.id, "labelJa", e.target.value)
-                  }
-                  className="text-sm flex-1"
-                />
-
-                <Input
-                  placeholder="Value (internal)"
+                  placeholder="値（内部用）"
                   value={choice.value}
                   onChange={(e) =>
                     updateChoice(choice.id, "value", e.target.value)

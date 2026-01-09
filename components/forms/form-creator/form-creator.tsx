@@ -23,12 +23,8 @@ export function FormCreator({
 }: FormCreatorProps = {}) {
   const [formType, setFormType] = useState(initialForm?.formType ?? "");
   const [formTitle, setFormTitle] = useState(initialForm?.formData.title ?? "");
-  const [formTitleJa, setFormTitleJa] = useState(initialForm?.formData.titleJa ?? "");
   const [formDescription, setFormDescription] = useState(
     initialForm?.formData.description ?? ""
-  );
-  const [formDescriptionJa, setFormDescriptionJa] = useState(
-    initialForm?.formData.descriptionJa ?? ""
   );
   const [sections, setSections] = useState<FormSection[]>(initialForm?.formData.sections ?? []);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -38,9 +34,7 @@ export function FormCreator({
     if (initialForm) {
       setFormType(initialForm.formType);
       setFormTitle(initialForm.formData.title ?? "");
-      setFormTitleJa(initialForm.formData.titleJa ?? "");
       setFormDescription(initialForm.formData.description ?? "");
-      setFormDescriptionJa(initialForm.formData.descriptionJa ?? "");
       setSections(initialForm.formData.sections ?? []);
     }
   }, [initialForm]);
@@ -120,9 +114,7 @@ export function FormCreator({
         formType,
         formData: {
           title: formTitle,
-          titleJa: formTitleJa,
           description: formDescription,
-          descriptionJa: formDescriptionJa,
           sections,
         },
       };
@@ -152,16 +144,12 @@ export function FormCreator({
     if (mode === "edit" && initialForm) {
       setFormType(initialForm.formType);
       setFormTitle(initialForm.formData.title ?? "");
-      setFormTitleJa(initialForm.formData.titleJa ?? "");
       setFormDescription(initialForm.formData.description ?? "");
-      setFormDescriptionJa(initialForm.formData.descriptionJa ?? "");
       setSections(initialForm.formData.sections ?? []);
     } else {
       setFormType("");
       setFormTitle("");
-      setFormTitleJa("");
       setFormDescription("");
-      setFormDescriptionJa("");
       setSections([]);
     }
     setError(null);
@@ -182,14 +170,10 @@ export function FormCreator({
         <FormMetadataEditor
           formType={formType}
           formTitle={formTitle}
-          formTitleJa={formTitleJa}
           formDescription={formDescription}
-          formDescriptionJa={formDescriptionJa}
           onFormTypeChange={setFormType}
           onFormTitleChange={setFormTitle}
-          onFormTitleJaChange={setFormTitleJa}
           onFormDescriptionChange={setFormDescription}
-          onFormDescriptionJaChange={setFormDescriptionJa}
         />
 
         {/* Sections */}
