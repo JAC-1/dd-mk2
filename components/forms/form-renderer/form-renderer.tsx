@@ -212,23 +212,27 @@ export function FormRenderer({ formId, formData, userEmail }: FormRendererProps)
           </p>
         )}
         <div className="space-y-2">
-          {field.choices?.map((choice: FormFieldChoice) => (
-            <div key={choice.id} className="flex items-center space-x-2">
-              <Checkbox
-                id={`${field.id}-${choice.id}`}
-                checked={currentValues.includes(choice.value)}
-                onCheckedChange={(checked) =>
-                  handleCheckboxChange(field.id, choice.value, checked as boolean)
-                }
-              />
-              <Label
-                htmlFor={`${field.id}-${choice.id}`}
-                className="text-sm font-normal cursor-pointer"
-              >
-                {choice.labelJa || choice.label}
-              </Label>
-            </div>
-          ))}
+          {field.choices?.map((choice: FormFieldChoice) => {
+            // Use value if set, otherwise fall back to label for human-readable storage
+            const choiceValue = choice.value || choice.labelJa || choice.label || choice.id;
+            return (
+              <div key={choice.id} className="flex items-center space-x-2">
+                <Checkbox
+                  id={`${field.id}-${choice.id}`}
+                  checked={currentValues.includes(choiceValue)}
+                  onCheckedChange={(checked) =>
+                    handleCheckboxChange(field.id, choiceValue, checked as boolean)
+                  }
+                />
+                <Label
+                  htmlFor={`${field.id}-${choice.id}`}
+                  className="text-sm font-normal cursor-pointer"
+                >
+                  {choice.labelJa || choice.label}
+                </Label>
+              </div>
+            );
+          })}
         </div>
         {errors[field.id] && (
           <p className="text-sm text-destructive">{errors[field.id]}</p>
@@ -258,11 +262,15 @@ export function FormRenderer({ formId, formData, userEmail }: FormRendererProps)
           <SelectValue placeholder={field.label || "Select an option"} />
         </SelectTrigger>
         <SelectContent>
-          {field.choices?.map((choice: FormFieldChoice) => (
-            <SelectItem key={choice.id} value={choice.value}>
-              {choice.labelJa || choice.label}
-            </SelectItem>
-          ))}
+          {field.choices?.map((choice: FormFieldChoice) => {
+            // Use value if set, otherwise fall back to label for human-readable storage
+            const choiceValue = choice.value || choice.labelJa || choice.label || choice.id;
+            return (
+              <SelectItem key={choice.id} value={choiceValue}>
+                {choice.labelJa || choice.label}
+              </SelectItem>
+            );
+          })}
         </SelectContent>
       </Select>
       {errors[field.id] && (

@@ -23,6 +23,7 @@ import { fetchFormSubmissions } from "@/lib/api/forms";
 import { downloadCSV } from "@/lib/utils/csv-export";
 import SubmissionDetailDialog from "@/components/admin/admin-dashboard/forms/submission-detail-dialog";
 import { AnimateText } from "@/components/ui/animate-text";
+import { fetchSystemEncryptionKey, decryptJSON } from "@/lib/encryption/crypto";
 
 interface Submission {
     id: string;
@@ -44,6 +45,7 @@ export default function FormSubmissionsPage() {
 
     const [submissions, setSubmissions] = useState<Submission[]>([]);
     const [loading, setLoading] = useState(true);
+    const [decrypting, setDecrypting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [selectedSubmission, setSelectedSubmission] =
         useState<Submission | null>(null);
@@ -57,16 +59,81 @@ export default function FormSubmissionsPage() {
     const loadSubmissions = async () => {
         try {
             setLoading(true);
+            setDecrypting(false);
             const response = await fetchFormSubmissions(formId);
-            setSubmissions(response.submissions || []);
+            const rawSubmissions = response.submissions || [];
+
+            // Check if any submissions need decryption
+            const needsDecryption = rawSubmissions.some(
+                (sub: Submission) =>
+                    sub.formData &&
+                    typeof sub.formData === "object" &&
+                    "encrypted" in sub.formData &&
+                    "iv" in sub.formData,
+            );
+
+            if (needsDecryption) {
+                setLoading(false);
+                setDecrypting(true);
+
+                // Decrypt encrypted submissions
+                let encryptionKey: CryptoKey | null = null;
+                const decryptedSubmissions = await Promise.all(
+                    rawSubmissions.map(async (submission: Submission) => {
+                        // Check if formData is encrypted
+                        if (
+                            submission.formData &&
+                            typeof submission.formData === "object" &&
+                            "encrypted" in submission.formData &&
+                            "iv" in submission.formData
+                        ) {
+                            try {
+                                // Fetch encryption key once
+                                if (!encryptionKey) {
+                                    encryptionKey =
+                                        await fetchSystemEncryptionKey();
+                                }
+                                const decryptedData = await decryptJSON(
+                                    submission.formData.encrypted,
+                                    submission.formData.iv,
+                                    encryptionKey,
+                                );
+                                return { ...submission, formData: decryptedData };
+                            } catch (decryptError) {
+                                console.error(
+                                    "Failed to decrypt submission:",
+                                    submission.id,
+                                    decryptError,
+                                );
+                                // Return with error marker for debugging
+                                return {
+                                    ...submission,
+                                    formData: {
+                                        _decryptionError: String(decryptError),
+                                        _originalData: submission.formData,
+                                    },
+                                };
+                            }
+                        }
+                        return submission;
+                    }),
+                );
+
+                setSubmissions(decryptedSubmissions);
+                setDecrypting(false);
+            } else {
+                setSubmissions(rawSubmissions);
+                setLoading(false);
+            }
         } catch (err) {
+            console.error("Error loading submissions:", err);
             setError(
                 err instanceof Error
                     ? err.message
                     : "Failed to load submissions",
             );
-        } finally {
             setLoading(false);
+            setDecrypting(false);
         }
     };
 
@@ -96,11 +163,53 @@ export default function FormSubmissionsPage() {
         return map;
     };
 
+    const buildChoiceLabelMap = (
+        formDefinition: any,
+        lang: "en" | "ja" = "en",
+    ) => {
+        const map: Record<string, string> = {};
+        if (!formDefinition?.sections) return map;
+
+        formDefinition.sections.forEach((section: any) => {
+            if (section.fields) {
+                section.fields.forEach((field: any) => {
+                    if (field.choices) {
+                        field.choices.forEach((choice: any) => {
+                            const label =
+                                lang === "ja"
+                                    ? choice.labelJa || choice.label
+                                    : choice.label || choice.labelJa;
+                            if (choice.id) map[choice.id] = label || choice.id;
+                            if (choice.value)
+                                map[choice.value] = label || choice.value;
+                        });
+                    }
+                });
+            }
+        });
+
+        return map;
+    };
+
+    const resolveValue = (
+        value: any,
+        choiceLabelMap: Record<string, string>,
+    ): string => {
+        if (Array.isArray(value)) {
+            return value.map((v) => choiceLabelMap[v] || v).join(", ");
+        }
+        return choiceLabelMap[value] || String(value);
+    };
+
     const handleExportCSV = () => {
-        // Get field label map from the first submission (all should have same form definition)
+        // Get field and choice label maps from the first submission
         const fieldLabelMap =
             submissions.length > 0
                 ? buildFieldLabelMap(submissions[0].formDefinition, language)
+                : {};
+        const choiceLabelMap =
+            submissions.length > 0
+                ? buildChoiceLabelMap(submissions[0].formDefinition, language)
                 : {};
 
         const csvData = submissions.map((sub) => {
@@ -111,12 +220,17 @@ export default function FormSubmissionsPage() {
                 "Submission ID": sub.id,
             };
 
-            // Map form data keys to their labels
+            // Map form data keys to their labels and resolve choice IDs
             const formDataWithLabels: Record<string, any> = {};
-            Object.entries(sub.formData).forEach(([key, value]) => {
-                const label = fieldLabelMap[key] || key;
-                formDataWithLabels[label] = value;
-            });
+            Object.entries(sub.formData)
+                .filter(([key]) => !key.startsWith("_"))
+                .forEach(([key, value]) => {
+                    const label = fieldLabelMap[key] || key;
+                    formDataWithLabels[label] = resolveValue(
+                        value,
+                        choiceLabelMap,
+                    );
+                });
 
             return { ...baseData, ...formDataWithLabels };
         });
@@ -186,7 +300,11 @@ export default function FormSubmissionsPage() {
                             </div>
                             <Button
                                 onClick={handleExportCSV}
-                                disabled={submissions.length === 0 || loading}
+                                disabled={
+                                    submissions.length === 0 ||
+                                    loading ||
+                                    decrypting
+                                }
                                 variant="outline"
                             >
                                 <Download className="h-4 w-4 mr-2" />
@@ -196,9 +314,14 @@ export default function FormSubmissionsPage() {
                     </div>
                 </CardHeader>
                 <CardContent>
-                    {loading ? (
-                        <div className="flex items-center justify-center py-8">
+                    {loading || decrypting ? (
+                        <div className="flex flex-col items-center justify-center py-8 gap-2">
                             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                            <p className="text-sm text-muted-foreground">
+                                {decrypting
+                                    ? "Decrypting submissions..."
+                                    : "Loading..."}
+                            </p>
                         </div>
                     ) : error ? (
                         <div className="text-center py-8">

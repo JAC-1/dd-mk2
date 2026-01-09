@@ -69,7 +69,44 @@ export default function SubmissionDetailDialog({
         return map;
     };
 
+    // Build a map of choice IDs to their labels for resolving stored choice IDs
+    const buildChoiceLabelMap = (lang: "en" | "ja") => {
+        const map: Record<string, string> = {};
+        if (!submission.formDefinition?.sections) return map;
+
+        submission.formDefinition.sections.forEach((section: any) => {
+            if (section.fields) {
+                section.fields.forEach((field: any) => {
+                    if (field.choices) {
+                        field.choices.forEach((choice: any) => {
+                            const label =
+                                lang === "ja"
+                                    ? choice.labelJa || choice.label
+                                    : choice.label || choice.labelJa;
+                            // Map both the choice ID and the choice value to the label
+                            if (choice.id) map[choice.id] = label || choice.id;
+                            if (choice.value) map[choice.value] = label || choice.value;
+                        });
+                    }
+                });
+            }
+        });
+
+        return map;
+    };
+
     const fieldLabelMap = buildFieldLabelMap(language);
+    const choiceLabelMap = buildChoiceLabelMap(language);
+
+    // Resolve a value to its display label (handles choice IDs)
+    const resolveValue = (value: any): string => {
+        if (Array.isArray(value)) {
+            return value
+                .map((v) => choiceLabelMap[v] || v)
+                .join(", ");
+        }
+        return choiceLabelMap[value] || String(value);
+    };
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -134,28 +171,21 @@ export default function SubmissionDetailDialog({
                             Submission Data
                         </h3>
                         <div className="space-y-4">
-                            {Object.entries(submission.formData).map(
-                                ([key, value]) => (
+                            {Object.entries(submission.formData)
+                                .filter(
+                                    ([key]) =>
+                                        !key.startsWith("_"), // Filter out internal keys like _decryptionError
+                                )
+                                .map(([key, value]) => (
                                     <div key={key} className="space-y-2">
                                         <label className="text-sm font-medium text-muted-foreground">
                                             {fieldLabelMap[key] || key}
                                         </label>
                                         <div className="text-base bg-muted p-3 rounded-md">
-                                            {typeof value === "object" ? (
-                                                <pre className="text-xs overflow-x-auto">
-                                                    {JSON.stringify(
-                                                        value,
-                                                        null,
-                                                        2,
-                                                    )}
-                                                </pre>
-                                            ) : (
-                                                <p>{String(value)}</p>
-                                            )}
+                                            <p>{resolveValue(value)}</p>
                                         </div>
                                     </div>
-                                ),
-                            )}
+                                ))}
                         </div>
                     </div>
 

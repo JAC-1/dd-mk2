@@ -17,13 +17,16 @@ export function FormViewer({ formData }: FormViewerProps) {
       dropdown: "Dropdown",
     };
 
+    const fieldTitle = field.titleJa || field.title;
+    const fieldSubtitle = field.subtitleJa || field.subtitle;
+
     return (
       <div key={field.id} className="space-y-2">
         <div className="flex items-start justify-between">
           <div className="flex-1">
-            <h4 className="font-medium">{field.title}</h4>
-            {field.subtitle && (
-              <p className="text-sm text-muted-foreground">{field.subtitle}</p>
+            <h4 className="font-medium">{fieldTitle}</h4>
+            {fieldSubtitle && (
+              <p className="text-sm text-muted-foreground">{fieldSubtitle}</p>
             )}
           </div>
           <Badge variant="outline" className="ml-2">
@@ -34,7 +37,7 @@ export function FormViewer({ formData }: FormViewerProps) {
           <div className="ml-4 space-y-1">
             {field.choices.map((choice) => (
               <div key={choice.id} className="text-sm text-muted-foreground">
-                • {choice.label}
+                • {choice.labelJa || choice.label}
               </div>
             ))}
           </div>
@@ -46,26 +49,34 @@ export function FormViewer({ formData }: FormViewerProps) {
     );
   };
 
-  const renderSection = (section: FormSection) => (
-    <Card key={section.id} className="mb-6">
-      <CardHeader>
-        <CardTitle className="text-lg">{section.title}</CardTitle>
-        {section.description && (
-          <CardDescription>{section.description}</CardDescription>
-        )}
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {section.fields.map(renderField)}
-      </CardContent>
-    </Card>
-  );
+  const renderSection = (section: FormSection) => {
+    const sectionTitle = section.titleJa || section.title;
+    const sectionDescription = section.descriptionJa || section.description;
+
+    return (
+      <Card key={section.id} className="mb-6">
+        <CardHeader>
+          <CardTitle className="text-lg">{sectionTitle}</CardTitle>
+          {sectionDescription && (
+            <CardDescription>{sectionDescription}</CardDescription>
+          )}
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {section.fields.map(renderField)}
+        </CardContent>
+      </Card>
+    );
+  };
+
+  const formTitle = formData.titleJa || formData.title;
+  const formDescription = formData.descriptionJa || formData.description;
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="text-center space-y-2">
-        <h1 className="text-2xl font-bold">{formData.title}</h1>
-        {formData.description && (
-          <p className="text-muted-foreground">{formData.description}</p>
+        <h1 className="text-2xl font-bold">{formTitle}</h1>
+        {formDescription && (
+          <p className="text-muted-foreground">{formDescription}</p>
         )}
       </div>
       <div className="space-y-4">
