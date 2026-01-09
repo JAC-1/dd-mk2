@@ -27,6 +27,7 @@ import {
 } from "@/types/form";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { fetchSystemEncryptionKey, encryptJSON } from "@/lib/encryption/crypto";
 
 interface FormRendererProps {
   formId: string;
@@ -112,13 +113,21 @@ export function FormRenderer({ formId, formData, userEmail }: FormRendererProps)
     setIsSubmitting(true);
 
     try {
+      // 1. Fetch encryption key
+      const encryptionKey = await fetchSystemEncryptionKey();
+
+      // 2. Encrypt responses
+      const { encryptedData, iv } = await encryptJSON(responses, encryptionKey);
+
+      // 3. Submit encrypted data
       const response = await fetch("/api/forms/submissions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           formId,
           studentEmail: userEmail,
-          responses,
+          responses: { encrypted: encryptedData, iv },
+          isEncrypted: true,
         }),
       });
 

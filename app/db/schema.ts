@@ -122,7 +122,7 @@ export const students = pgTable(
         })
             .defaultNow()
             .notNull(),
-        studentId: uuid("student_id").notNull(),
+        studentId: uuid("student_id"),
     },
     (table) => [
         index("idx_students_class_id").using(
@@ -485,6 +485,8 @@ export const formSubmissions = pgTable(
             .defaultNow()
             .notNull(),
         formData: jsonb("form_data").notNull(),
+        encryptionKeyId: text("encryption_key_id"),
+        encryptedMetadata: jsonb("encrypted_metadata"),
     },
     (table) => [
         index("idx_form_submissions_form_id").using(

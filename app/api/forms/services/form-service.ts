@@ -13,7 +13,8 @@ export interface FormWithData {
 export async function submitForm(
   studentEmail: string,
   formId: string,
-  responses: Record<string, any>
+  responses: Record<string, any>,
+  isEncrypted: boolean = false
 ) {
   // Find the student record by email (assuming the authenticated user email matches student email)
   const student = await db
@@ -60,6 +61,8 @@ export async function submitForm(
       formId,
       studentId: student[0].id,
       formData: responses,
+      encryptionKeyId: isEncrypted ? "system-v1" : null,
+      encryptedMetadata: isEncrypted ? { isEncrypted: true } : null,
     })
     .returning();
 

@@ -142,17 +142,12 @@ export default function FormSubmissionsPage() {
                     Back to Forms
                 </Button>
 
-                <AnimateText
-                    text="Form Submissions"
-                    as="h1"
-                    className="text-3xl font-bold"
-                />
-                <AnimateText
-                    text="View and manage all submissions for this form"
-                    as="p"
-                    className="text-muted-foreground"
-                    delay={0.1}
-                />
+                <AnimateText className="text-3xl font-bold">
+                    <h1>Form Submissions</h1>
+                </AnimateText>
+                <AnimateText className="text-muted-foreground" delay={0.1}>
+                    <p>View and manage all submissions for this form</p>
+                </AnimateText>
             </div>
 
             <Card>

@@ -50,17 +50,12 @@ export default async function AdminDashboard() {
     return (
         <div className="container mx-auto py-6">
             <div className="mb-8">
-                <AnimateText
-                    text="Admin Dashboard"
-                    as="h1"
-                    className="text-3xl font-bold"
-                />
-                <AnimateText
-                    text="Welcome to the Dream Docs admin panel"
-                    as="p"
-                    className="text-muted-foreground"
-                    delay={0.1}
-                />
+                <AnimateText className="text-3xl font-bold">
+                    <h1>Admin Dashboard</h1>
+                </AnimateText>
+                <AnimateText className="text-muted-foreground" delay={0.1}>
+                    <p>Welcome to the Dream Docs admin panel</p>
+                </AnimateText>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -132,12 +127,9 @@ export default async function AdminDashboard() {
             </div>
 
             <div className="mt-8">
-                <AnimateText
-                    text="Quick Actions"
-                    as="h2"
-                    className="text-xl font-semibold mb-4"
-                    delay={0.2}
-                />
+                <AnimateText className="text-xl font-semibold mb-4" delay={0.2}>
+                    <h2>Quick Actions</h2>
+                </AnimateText>
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <Link href="/admin-dashboard/students">
                         <Card className="cursor-pointer hover:shadow-md transition-shadow">

@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { DocumentFile } from "@/lib/api/documents";
 import { Check, X as DeclineIcon, FileText, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { fetchSystemEncryptionKey, decryptFile } from "@/lib/encryption/crypto";
 
 interface DocumentViewerDialogProps {
     document: DocumentFile | null;
@@ -44,6 +45,9 @@ export function DocumentViewerDialog({
 
         // Cleanup on unmount or close
         return () => {
+            if (documentUrl.startsWith("blob:")) {
+                URL.revokeObjectURL(documentUrl);
+            }
             setDocumentUrl("");
         };
     }, [open, document?.id]);
@@ -60,8 +64,36 @@ export function DocumentViewerDialog({
                 throw new Error("Failed to load document");
             }
 
-            const { signedUrl } = await response.json();
-            setDocumentUrl(signedUrl);
+            const { signedUrl, metadata } = await response.json();
+
+            // Check if document is encrypted
+            const isEncrypted = metadata?.isEncrypted === true;
+
+            if (!isEncrypted) {
+                // Unencrypted: display directly
+                setDocumentUrl(signedUrl);
+                return;
+            }
+
+            // Encrypted: fetch, decrypt, and display
+            const encryptionKey = await fetchSystemEncryptionKey();
+
+            // Download encrypted blob
+            const blobResponse = await fetch(signedUrl);
+            const encryptedBlob = await blobResponse.arrayBuffer();
+
+            // Extract IV (first 12 bytes) and encrypted data
+            const iv = new Uint8Array(encryptedBlob.slice(0, 12));
+            const encryptedData = encryptedBlob.slice(12);
+
+            // Decrypt
+            const decryptedBuffer = await decryptFile(encryptedData, iv, encryptionKey);
+
+            // Create Blob URL for display
+            const decryptedBlob = new Blob([decryptedBuffer], { type: metadata.mimeType });
+            const blobUrl = URL.createObjectURL(decryptedBlob);
+
+            setDocumentUrl(blobUrl);
         } catch (error) {
             console.error("Error loading document:", error);
         } finally {
@@ -109,8 +141,18 @@ export function DocumentViewerDialog({
         }
     };
 
-    const isValidFileType = (blobPath: string) => {
-        const extension = blobPath.toLowerCase().split(".").pop();
+    const isValidFileType = (document: DocumentFile) => {
+        // For encrypted files, check the original MIME type from metadata
+        const metadata = document.encryptedMetadata as any;
+        if (metadata?.isEncrypted && metadata?.mimeType) {
+            const mimeType = metadata.mimeType.toLowerCase();
+            return mimeType.includes('pdf') || mimeType.includes('png') ||
+                   mimeType.includes('jpg') || mimeType.includes('jpeg') ||
+                   mimeType.includes('image');
+        }
+
+        // For unencrypted files, check the blob path extension
+        const extension = document.blobPath.toLowerCase().split(".").pop();
         return ["pdf", "png", "jpg", "jpeg"].includes(extension || "");
     };
 
@@ -155,9 +197,9 @@ export function DocumentViewerDialog({
                                 </div>
                             )}
 
-                            {!loading && document?.blobPath && (
+                            {!loading && document && (
                                 <>
-                                    {!isValidFileType(document.blobPath) ? (
+                                    {!isValidFileType(document) ? (
                                         <div className="flex items-center justify-center h-full text-center p-8 min-h-[200px]">
                                             <div>
                                                 <FileText className="mx-auto h-16 w-16 text-gray-400 mb-4" />

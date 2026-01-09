@@ -5,6 +5,7 @@ export interface SubmitFormRequest {
   formId: string;
   studentEmail: string;
   responses: Record<string, any>;
+  isEncrypted?: boolean;
 }
 
 export async function GET(request: Request) {
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const { formId, studentEmail, responses }: SubmitFormRequest = await request.json();
+    const { formId, studentEmail, responses, isEncrypted }: SubmitFormRequest = await request.json();
 
     if (!formId || !studentEmail) {
       return createErrorResponse("Form ID and student email are required", 400);
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
       return createErrorResponse("Responses must be a valid object", 400);
     }
 
-    const submission = await submitForm(studentEmail, formId, responses);
+    const submission = await submitForm(studentEmail, formId, responses, isEncrypted ?? false);
 
     return createSuccessResponse(
       {

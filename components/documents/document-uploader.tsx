@@ -7,6 +7,7 @@ import { UploadFile } from "@/types/document";
 import { CheckCircle, Upload } from "lucide-react";
 import { useCallback, useState } from "react";
 import { FileItem } from "./file-item";
+import { fetchSystemEncryptionKey, encryptFile } from "@/lib/encryption/crypto";
 
 interface DocumentUploaderProps {
   config: DocumentTypeConfig;
@@ -95,9 +96,28 @@ export function DocumentUploader({ config, onUploadComplete }: DocumentUploaderP
     try {
       progressTimer = setInterval(updateProgress, 300);
 
+      // 1. Fetch encryption key
+      const encryptionKey = await fetchSystemEncryptionKey();
+
+      // 2. Read file as ArrayBuffer
+      const fileBuffer = await file.file.arrayBuffer();
+
+      // 3. Encrypt file
+      const { encryptedData, iv } = await encryptFile(fileBuffer, encryptionKey);
+
+      // 4. Prepend IV to encrypted data
+      const combined = new Uint8Array(iv.length + encryptedData.byteLength);
+      combined.set(iv, 0);
+      combined.set(new Uint8Array(encryptedData), iv.length);
+      const encryptedBlob = new Blob([combined]);
+
+      // 5. Upload encrypted blob
       const formData = new FormData();
       formData.append("documentType", config.taskLabel);
-      formData.append("file", file.file);
+      formData.append("file", encryptedBlob, file.file.name);
+      formData.append("isEncrypted", "true");
+      formData.append("originalMimeType", file.file.type);
+      formData.append("originalSize", file.file.size.toString());
 
       const response = await fetch("/api/documents", {
         method: "POST",

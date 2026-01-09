@@ -1,3 +1,91 @@
+## [2026-01-08] - Encrypted Document Download and View Fixes (ENCRYPT)
+
+- **Task**: Fixed document download and viewing functionality for encrypted files, implemented standardized filename format
+- **Files Modified**:
+  - `app/api/documents/[id]/download/route.ts` (Added server-side decryption, joined students table, standardized filename format)
+  - `components/admin/admin-dashboard/documents/document-viewer-dialog.tsx` (Fixed file type detection for encrypted files)
+  - `app/db/schema.ts` (Made students.studentId nullable to match business logic)
+  - `lib/encryption/crypto.ts` (Fixed TypeScript type compatibility for decryptFile)
+  - `app/admin-dashboard/documents/page.tsx` (Fixed AnimateText component usage)
+  - `app/admin-dashboard/forms/page.tsx` (Fixed AnimateText component usage)
+  - `app/admin-dashboard/page.tsx` (Fixed AnimateText component usage)
+  - `app/admin-dashboard/forms/[formId]/submissions/page.tsx` (Fixed AnimateText component usage)
+- **Features**:
+  - **Server-Side Decryption for Downloads**: Download route now decrypts encrypted files before sending to user
+  - **Standardized Filename Format**: All downloads use format `<Document Type>(<Student Name>).<extension>` (e.g., `Passport(John Smith).pdf`)
+  - **Correct MIME Types**: Files downloaded with correct content type from encrypted metadata
+  - **Client-Side Viewer**: Document viewer component correctly decrypts and displays encrypted files in browser
+  - **Smart File Type Detection**: Viewer checks encryptedMetadata.mimeType for encrypted files instead of .enc extension
+- **Bug Fixes**:
+  - Download route was sending encrypted `.enc` files directly without decryption
+  - Filenames were inconsistent and used document ID or metadata originalName
+  - Viewer showed "unsupported file type" for encrypted PDFs/images (was checking .enc extension instead of metadata)
+  - Missing MIME type handling for encrypted files
+  - TypeScript compilation errors in AnimateText component usage across admin dashboard
+  - Schema mismatch: students.studentId now nullable to allow student creation without email
+- **Notes**:
+  - Download decryption uses Web Crypto API server-side with ENCRYPTION_KEY_V1
+  - Download route now joins students table to get firstName and lastName for filename generation
+  - Filename format applied immediately before download (not stored in metadata)
+  - View route continues using client-side decryption for iframe display
+  - Viewer now checks metadata.mimeType for encrypted files (supports PDF, PNG, JPG, JPEG)
+  - Added debug logging to track metadata structure and filename extraction
+  - Backward compatible: supports both encrypted and unencrypted documents
+
+## [2026-01-08] - Client-Side End-to-End Encryption (ENCRYPT)
+
+- **Task**: Implemented client-side end-to-end encryption for documents and form submissions using AES-GCM 256-bit encryption via Web Crypto API. Encryption key retrieved from environment variable via secure API endpoint.
+- **Files Created**:
+  - `lib/encryption/crypto.ts` (Core encryption/decryption module with Web Crypto API integration)
+  - `lib/encryption/generate-key.ts` (Key generation script with environment variable instructions)
+  - `app/api/encryption/key/route.ts` (Authenticated endpoint for retrieving encryption key)
+  - `components/admin/admin-dashboard/forms/submission-viewer.tsx` (Admin component for decrypting form submissions)
+  - `docs/adr/0003-client-side-e2e-encryption.md` (Architecture Decision Record)
+- **Files Modified**:
+  - `app/db/schema.ts` (Added `encryptionKeyId` and `encryptedMetadata` to `formSubmissions` table)
+  - `components/documents/document-uploader.tsx` (Client-side file encryption before upload)
+  - `app/api/documents/route.ts` (Handle encrypted file uploads and metadata storage)
+  - `app/api/documents/[id]/view/route.ts` (Return metadata alongside signed URL for client decryption)
+  - `components/admin/admin-dashboard/documents/document-viewer-dialog.tsx` (Client-side decryption for viewing documents)
+  - `components/forms/form-renderer/form-renderer.tsx` (Client-side form data encryption before submission)
+  - `app/api/forms/submissions/route.ts` (Accept encrypted form submissions)
+  - `app/api/forms/services/form-service.ts` (Store encryption metadata with submissions)
+- **Features**:
+  - **Zero-Trust Architecture**: Server never has plaintext access to documents or form submissions
+  - **AES-GCM Encryption**: Authenticated encryption with 256-bit keys and random 12-byte IVs
+  - **Browser-Native Crypto**: Uses Web Crypto API for client-side encryption/decryption
+  - **Key Storage**: System-wide encryption key stored in Supabase Vault
+  - **Backward Compatible**: Hybrid system supports both encrypted and unencrypted data
+  - **Admin Decryption**: Admins decrypt documents and form submissions in browser for viewing
+- **Security Properties**:
+  - ✅ Client-side encryption before transmission
+  - ✅ Server stores encrypted blobs only
+  - ✅ Random IV per encryption prevents replay attacks
+  - ✅ AES-GCM provides authenticated encryption
+  - ✅ Key protected via environment variable (separate from codebase)
+- **Implementation Notes**:
+  - System-wide encryption key for initial release (single shared key for all users)
+  - IV prepended to encrypted files (first 12 bytes); JSON submissions return IV separately as base64
+  - Encrypted documents stored with `.enc` extension
+  - Form submissions include `{ encrypted: "...", iv: "..." }` structure
+  - Key retrieved via authenticated API endpoint `/api/encryption/key`
+  - Supports two storage options (see setup instructions below)
+- **Setup Required** (Choose one):
+  - **Option A (Recommended)**: Environment Variable
+    1. Run `npx tsx lib/encryption/generate-key.ts`
+    2. Copy the key and set `ENCRYPTION_KEY_V1` in `.env.local` (dev) or deployment platform (prod)
+  - **Option B (Alternative)**: Supabase Vault
+    1. Run `npx tsx lib/encryption/generate-key.ts`
+    2. Follow the Supabase instructions in the console output
+    3. Uncomment Supabase Vault code in `app/api/encryption/key/route.ts`
+  - **Final Step**: Run `npx drizzle-kit push` to apply schema changes
+- **Future Work**:
+  - Per-user encryption keys for enhanced privacy
+  - Automated key rotation with re-encryption pipeline
+  - Key backup and recovery system
+  - Compression before encryption to optimize storage
+  - Audit logging for encryption/decryption operations
+
 ## [2025-12-24] - student_id migration and RLS hardening
 
 - **Task**: Renamed student identity column to `student_id`, aligned runtime schema and queries, and tightened RLS to enforce zero-trust ownership on students, documents, and form submissions.

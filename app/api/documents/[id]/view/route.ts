@@ -72,8 +72,11 @@ export async function GET(
 
         const signedUrl = signedUrlData.signedUrl;
         console.log("DEBUG VIEW: Returning signed URL as JSON");
-        // Return signed URL as JSON for client to use directly
-        return new Response(JSON.stringify({ signedUrl }), {
+        // Return signed URL and metadata for client to use
+        return new Response(JSON.stringify({
+            signedUrl,
+            metadata: document.encryptedMetadata
+        }), {
             headers: {
                 "Content-Type": "application/json",
             },

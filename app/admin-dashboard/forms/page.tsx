@@ -76,17 +76,12 @@ export default function FormsPage() {
     return (
         <div className="container mx-auto py-6">
             <div className="mb-6">
-                <AnimateText
-                    text="Forms"
-                    as="h1"
-                    className="text-3xl font-bold"
-                />
-                <AnimateText
-                    text="Create and manage forms for data collection"
-                    as="p"
-                    className="text-muted-foreground"
-                    delay={0.1}
-                />
+                <AnimateText className="text-3xl font-bold">
+                    <h1>Forms</h1>
+                </AnimateText>
+                <AnimateText className="text-muted-foreground" delay={0.1}>
+                    <p>Create and manage forms for data collection</p>
+                </AnimateText>
             </div>
 
             <Tabs defaultValue="list" className="w-full">

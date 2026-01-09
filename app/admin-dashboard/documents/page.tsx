@@ -173,17 +173,12 @@ export default function DocumentsPage() {
             <div className="mb-6">
                 <div className="flex items-center justify-between">
                     <div>
-                        <AnimateText
-                            text="Documents"
-                            as="h1"
-                            className="text-3xl font-bold"
-                        />
-                        <AnimateText
-                            text="View and manage student document submissions"
-                            as="p"
-                            className="text-muted-foreground"
-                            delay={0.1}
-                        />
+                        <AnimateText className="text-3xl font-bold">
+                            <h1>Documents</h1>
+                        </AnimateText>
+                        <AnimateText className="text-muted-foreground" delay={0.1}>
+                            <p>View and manage student document submissions</p>
+                        </AnimateText>
                     </div>
                     <Button
                         variant="outline"

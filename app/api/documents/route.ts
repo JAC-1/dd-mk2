@@ -19,6 +19,9 @@ export async function POST(request: Request) {
         const formData = await request.formData();
         const file = formData.get("file");
         const documentType = formData.get("documentType");
+        const isEncrypted = formData.get("isEncrypted") === "true";
+        const originalMimeType = formData.get("originalMimeType") as string;
+        const originalSize = formData.get("originalSize") as string;
 
         if (!(file instanceof File)) {
             return createErrorResponse("File is required", 400);
@@ -39,7 +42,7 @@ export async function POST(request: Request) {
         }
 
         const student = studentResult[0];
-        const extension = file.name.split(".").pop()?.toLowerCase() || "bin";
+        const extension = isEncrypted ? "enc" : (file.name.split(".").pop()?.toLowerCase() || "bin");
         const storageFileName = `${randomUUID()}.${extension}`;
         const storagePath = `${student.id}/${documentType}/${storageFileName}`;
         const blobPath = `Documents/${storagePath}`;
@@ -60,14 +63,15 @@ export async function POST(request: Request) {
                 studentId: student.id,
                 documentType,
                 blobPath,
-                encryptionKeyId: null,
+                encryptionKeyId: isEncrypted ? "system-v1" : null,
                 uploadedBy: auth.userId,
                 status: "submitted",
                 encryptedMetadata: {
                     originalName: file.name,
-                    mimeType: file.type,
-                    size: file.size,
+                    mimeType: isEncrypted ? originalMimeType : file.type,
+                    size: isEncrypted ? parseInt(originalSize) : file.size,
                     path: blobPath,
+                    isEncrypted,
                 },
             })
             .returning();
