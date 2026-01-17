@@ -82,13 +82,13 @@ export function NavUser({
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuGroup>
+            <DropdownMenuGroup className="hidden">
               <DropdownMenuItem>
                 <IconUserCircle />
                 Information
               </DropdownMenuItem>
             </DropdownMenuGroup>
-            <DropdownMenuSeparator />
+            <DropdownMenuSeparator className="hidden" />
             <DropdownMenuItem onClick={logout}>
               <IconLogout />
               Log out

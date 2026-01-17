@@ -16,7 +16,7 @@ export default function Header() {
           className="mr-2 data-[orientation=vertical]:h-4"
         />
         <div className="flex items-center gap-2">
-          <h1 className="text-lg font-semibold">Admin Dashboard</h1>
+          <h1 className="text-lg font-semibold">管理ダッシュボード</h1>
         </div>
       </div>
     </header>

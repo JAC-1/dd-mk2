@@ -51,10 +51,10 @@ export default async function AdminDashboard() {
         <div className="container mx-auto py-6">
             <div className="mb-8">
                 <AnimateText className="text-3xl font-bold">
-                    <h1>Admin Dashboard</h1>
+                    <h1>管理ダッシュボード</h1>
                 </AnimateText>
                 <AnimateText className="text-muted-foreground" delay={0.1}>
-                    <p>Welcome to the Dream Docs admin panel</p>
+                    <p>Dream Docs管理パネルへようこそ</p>
                 </AnimateText>
             </div>
 
@@ -62,7 +62,7 @@ export default async function AdminDashboard() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">
-                            Total Students
+                            総学生数
                         </CardTitle>
                         <Users className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
@@ -71,7 +71,7 @@ export default async function AdminDashboard() {
                             {stats.students}
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            Active students in the system
+                            システム内の登録学生
                         </p>
                     </CardContent>
                 </Card>
@@ -79,7 +79,7 @@ export default async function AdminDashboard() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">
-                            Programs
+                            プログラム
                         </CardTitle>
                         <FolderOpen className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
@@ -88,7 +88,7 @@ export default async function AdminDashboard() {
                             {stats.programs}
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            Active programs
+                            有効なプログラム
                         </p>
                     </CardContent>
                 </Card>
@@ -96,14 +96,14 @@ export default async function AdminDashboard() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">
-                            Forms
+                            フォーム
                         </CardTitle>
                         <FileText className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{stats.forms}</div>
                         <p className="text-xs text-muted-foreground">
-                            Available forms
+                            利用可能なフォーム
                         </p>
                     </CardContent>
                 </Card>
@@ -111,7 +111,7 @@ export default async function AdminDashboard() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">
-                            Submissions
+                            提出数
                         </CardTitle>
                         <BarChart3 className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
@@ -120,7 +120,7 @@ export default async function AdminDashboard() {
                             {stats.submissions}
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            Form submissions received
+                            受信したフォーム提出
                         </p>
                     </CardContent>
                 </Card>
@@ -128,7 +128,7 @@ export default async function AdminDashboard() {
 
             <div className="mt-8">
                 <AnimateText className="text-xl font-semibold mb-4" delay={0.2}>
-                    <h2>Quick Actions</h2>
+                    <h2>クイックアクション</h2>
                 </AnimateText>
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <Link href="/admin-dashboard/students">
@@ -136,10 +136,10 @@ export default async function AdminDashboard() {
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <Users className="h-5 w-5" />
-                                    Manage Students
+                                    学生管理
                                 </CardTitle>
                                 <CardDescription>
-                                    Add, edit, and view student information
+                                    学生情報の追加、編集、閲覧
                                 </CardDescription>
                             </CardHeader>
                         </Card>
@@ -150,10 +150,10 @@ export default async function AdminDashboard() {
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <FolderOpen className="h-5 w-5" />
-                                    Manage Programs
+                                    プログラム管理
                                 </CardTitle>
                                 <CardDescription>
-                                    Create and organize educational programs
+                                    教育プログラムの作成と管理
                                 </CardDescription>
                             </CardHeader>
                         </Card>
@@ -164,10 +164,10 @@ export default async function AdminDashboard() {
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <FileText className="h-5 w-5" />
-                                    Manage Forms
+                                    フォーム管理
                                 </CardTitle>
                                 <CardDescription>
-                                    Design and manage forms for data collection
+                                    データ収集用フォームの設計と管理
                                 </CardDescription>
                             </CardHeader>
                         </Card>
@@ -178,10 +178,10 @@ export default async function AdminDashboard() {
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <HardDrive className="h-5 w-5" />
-                                    View Documents
+                                    ドキュメント管理
                                 </CardTitle>
                                 <CardDescription>
-                                    Browse and manage documents in storage
+                                    ストレージ内のドキュメントの閲覧と管理
                                 </CardDescription>
                             </CardHeader>
                         </Card>

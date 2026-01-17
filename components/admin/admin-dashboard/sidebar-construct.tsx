@@ -28,46 +28,36 @@ import {
 const data = {
   navMain: [
     {
-      title: 'Dashboard',
+      title: 'ダッシュボード',
       url: '/admin-dashboard',
       icon: IconDashboard,
     },
     {
-      title: 'Students',
+      title: '学生',
       url: '/admin-dashboard/students',
       icon: IconUsers,
     },
     {
-      title: 'Programs',
+      title: 'プログラム',
       url: '/admin-dashboard/programs',
       icon: IconFolder,
     },
     {
-      title: 'Forms',
+      title: 'フォーム',
       url: '/admin-dashboard/forms',
       icon: IconListDetails,
     },
     {
-      title: 'Documents',
+      title: 'ドキュメント',
       url: '/admin-dashboard/documents',
       icon: IconListDetails,
     },
   ],
   navSecondary: [
     {
-      title: 'Settings',
-      url: '#',
-      icon: IconSettings,
-    },
-    {
-      title: 'Get Help',
+      title: 'ヘルプ',
       url: '#',
       icon: IconHelp,
-    },
-    {
-      title: 'Search',
-      url: '#',
-      icon: IconSearch,
     },
   ],
 };
