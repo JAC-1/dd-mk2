@@ -75,6 +75,7 @@ export interface StudentDashboardData {
         name: string;
     };
     documentsCount: number;
+    documentsCompleted: number;
     formsCompleted: number;
     totalForms: number;
 }
@@ -98,6 +99,7 @@ export async function getStudentsDashboard(): Promise<StudentDashboardData[]> {
             programName: programs.name,
             className: classes.name,
             documentsCount: sql<number>`CAST(COUNT(DISTINCT ${documents.id}) AS INTEGER)`,
+            documentsCompleted: sql<number>`CAST(COUNT(DISTINCT CASE WHEN ${documents.status} = 'approved' THEN ${documents.id} END) AS INTEGER)`,
             formsCompleted: sql<number>`CAST(COUNT(DISTINCT ${formSubmissions.id}) AS INTEGER)`,
         })
         .from(students)
@@ -138,6 +140,7 @@ export async function getStudentsDashboard(): Promise<StudentDashboardData[]> {
               }
             : undefined,
         documentsCount: student.documentsCount,
+        documentsCompleted: student.documentsCompleted,
         formsCompleted: student.formsCompleted,
         totalForms,
     }));

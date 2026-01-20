@@ -33,6 +33,7 @@ import StudentProfileDialog from "@/components/admin/admin-dashboard/students/st
 import { AnimateText } from "@/components/ui/animate-text";
 import { fetchStudents } from "@/lib/api/students";
 import { getErrorDisplayMessage, withRetry } from "@/lib/api/error-handler";
+import { documentTypes } from "@/lib/document-types";
 
 interface SelectOption {
     id: string;
@@ -54,6 +55,7 @@ interface Student {
         name: string;
     };
     documentsCount: number;
+    documentsCompleted: number;
     formsCompleted: number;
     totalForms: number;
 }
@@ -168,8 +170,13 @@ export default function StudentsPage() {
 
     // Calculate summary stats
     const totalStudents = students.length;
+    const totalRequiredDocuments = documentTypes.length;
     const totalDocuments = students.reduce(
         (sum, student) => sum + student.documentsCount,
+        0,
+    );
+    const totalDocumentsCompleted = students.reduce(
+        (sum, student) => sum + student.documentsCompleted,
         0,
     );
     const totalFormsCompleted = students.reduce(
@@ -183,6 +190,15 @@ export default function StudentsPage() {
                       Math.max(students[0]?.totalForms || 1, 1))) *
               100
             : 0;
+
+    const avgDocumentsCompleted =
+        students.length > 0
+            ? (totalDocumentsCompleted /
+                  (documentTypes.length * students.length)) *
+              100
+            : 0;
+
+    const avgTotalCompletion = (avgFormCompletion + avgDocumentsCompleted) / 2;
 
     return (
         <div className="container mx-auto py-6 space-y-6">
@@ -275,7 +291,7 @@ export default function StudentsPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">
-                            {avgFormCompletion.toFixed(0)}%
+                            {avgTotalCompletion.toFixed(0)}%
                         </div>
                         <Progress value={avgFormCompletion} className="mt-2" />
                     </CardContent>
