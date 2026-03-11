@@ -1,5 +1,7 @@
 "use client";
 
+// TODO: Clicking on a student opens their profile, with a list of the documents.
+// TODO: Profile page has "assign" with choice of form or document (with necessary document options)
 import { useState, useEffect } from "react";
 import {
   Card,
@@ -168,7 +170,6 @@ export default function StudentsPage() {
 
   // Calculate summary stats
   const totalStudents = students.length;
-  const totalRequiredDocuments = documentTypes.length;
   const totalDocuments = students.reduce(
     (sum, student) => sum + student.documentsCount,
     0,
