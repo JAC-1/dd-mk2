@@ -1,210 +1,216 @@
-# Document Delivery Dashboard
+# Document Delivery Dashboard — mk2
 
-A Next.js + Supabase-powered document submission workflow that emphasizes zero-trust authorization and lays the groundwork for future end-to-end encryption.
+A full-stack web application for managing secure document submission workflows, built for educational and administrative contexts.
 
-The goal is to give admins and form creators a focused UI for collecting sensitive documents, validating submissions, and ensuring every server-side render re-authorizes each user before revealing protected data.
+---
 
-## Table of Contents
+## Overview
 
-- [Architecture](#architecture)
-- [Local Setup](#local-setup)
-- [Security & Zero Trust](#security--zero-trust)
-- [Project Layout](#project-layout)
-- [Scripts & Quality Gates](#scripts--quality-gates)
-- [Future Work](#future-work)
+Dream Docs Mk. 2 (dd-mk2) is the second iteration of an end-to-end document submission platform. The original version (`Dream Docs`) paired a Next.js frontend with a separate native desktop admin app written in Rust using the [Iced](https://github.com/iced-rs/iced) GUI crate. While functional, maintaining two separate codebases introduced friction — and distributing a signed native binary felt like overkill for what was ultimately a web-based admin workflow. The rewrite consolidates everything into a single Next.js application, improving maintainability and reducing the attack surface.
 
-## Architecture
+This version was built with the help of agentic coding tools — primarily Claude Code and GitHub Copilot — experimenting with various MCPs, editors, and AI-assisted workflows throughout development. The result is a more feature-complete product compared to v1, with a custom form builder, a richer admin dashboard, and better overall UI/UX.
 
-- **Next.js 15 App Router** delivers the admin dashboard, form creator, and protected document flows as server components. Layouts call helper guards before composing shared UI (see `app/admin-dashboard/layout.tsx`).
-- **Supabase Auth + Drizzle ORM** manage sessions and persistence. We use `lib/supabase/server.ts` to build a fresh client per request and `lib/auth/require-user.ts` to enforce role-based access on every page.
-- **Document workflow** is centered in `app/forms`, `app/admin-dashboard`, and `components/forms`. Forms define sections/fields, admins can create programs, students, and classes, and submissions flow through API route handlers under `app/api/forms/submissions`.
-- **Shared UI primitives** (`components/ui` alongside shadcn-inspired atoms) keep layout, dialog, and form controls consistent across the app.
+---
 
-## Local Setup
+## Features
+
+- **Custom form builder** — compose multi-section forms with configurable field types (short answer, long answer, checkbox, file upload)
+- **Admin dashboard** — manage forms, students, programs, and classes
+- **Student dashboard** — view assigned forms and submit documents
+- **Zero-trust security** — every server-side route re-verifies the session and user role before rendering
+- **Role-based access** — separate admin and student flows with enforced routing
+- **Document upload workflow** — file submissions linked to form responses
+- **Dark mode** — system-aware theme switching
+- **Responsive UI** — mobile-friendly layouts throughout
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 15 (App Router, RSC, Turbopack) |
+| Auth & Storage | Supabase |
+| Database | PostgreSQL via Drizzle ORM |
+| UI | Tailwind CSS, shadcn/ui, Radix UI |
+| Animation | Framer Motion |
+| Language | TypeScript |
+
+---
+
+## Getting Started
 
 1. **Clone and install**
 
 ```bash
-git clone git@github.com:justin/your-repo.git
-cd dd-client-mk2
-npm install
+git clone <repo-url>
+cd dd-mk2
+pnpm install
 ```
 
-2. **Environment variables** (`.env.local`)
+2. **Configure environment variables** — create `.env.local`:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=<your-supabase-url>
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<your-publishable-key>
-DATABASE_URL=<your-postgres-connection>
-SUPABASE_SERVICE_ROLE_KEY=<service-role-key-if-needed>
+DATABASE_URL=<your-postgres-connection-string>
+SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
 ```
 
-- The Supabase service key is only required for server-side scripts that need elevated privileges (be cautious about where this travels).
-- `DATABASE_URL` powers the Drizzle migrations and read operations that are executed server-side.
+3. **Push the database schema**
 
-3. **Run the app**
+```bash
+npx drizzle-kit push
+```
+
+4. **Start the dev server**
 
 ```bash
 npm run dev
 ```
 
-Navigate to [http://localhost:3000](http://localhost:3000) and authenticate via the Supabase login flow.
+Navigate to [http://localhost:3000](http://localhost:3000) and log in via the Supabase auth flow.
 
-4. **Prepare the database / migrations** (optional)
+---
 
-- If you add tables, use `drizzle-kit generate` to refresh the schema and adjust `drizzle/relations.ts` accordingly.
-
-## Security & Zero Trust
-
-- Every server-side route calls `requireUserSession` to verify the Supabase session and confirm the user’s role matches the allowed list before rendering.
-- No client component assumes persistent authentication; they rely on the parent server component successfully running the guard first.
-- The plan for end-to-end encryption introduces metadata-only documents, meaning the server never stores plaintext payloads—only encrypted blobs and the keys needed to fetch them. Keep watch for the future `lib/encryption` layer that will own key rotations, encryption metadata, and the submission validation pipeline.
-- All admin users are scoped to the `admin` role inside Supabase metadata, so the same guard can be reused for future restricted sections (forms, programs, students, submissions).
-
-## Project Layout
+## Project Structure
 
 ```
 app/
-  admin-dashboard/    # Dashboard sections (classes, forms, programs, students)
-  form-creator/       # UI for building schematic form definitions
-  auth/               # Confirmation/login flows
-  api/                # Route handlers for admin/forms, submissions, programs, students
+  admin-dashboard/    # Admin UI — forms, students, programs, classes
+  form-creator/       # Dynamic form builder
+  dashboard/          # Student-facing dashboard
+  auth/               # Login and confirmation flows
+  api/                # Route handlers
+
 components/
-  forms/              # Reusable form builder/viewer components
-  admin/              # Navigation, dialogs, and cards for the dashboard
-  ui/                 # Generic UI primitives (sidebar, buttons, dialogs)
+  admin/              # Admin dashboard components
+  forms/              # Form builder, renderer, and viewer
+  ui/                 # Shared UI primitives (shadcn-based)
+
 lib/
-  auth/               # Shared guards (require-user)
-  supabase/           # Server Supabase client & helpers
-  api/                # Fetch wrappers (future)
-hooks/                # Client hooks (e.g., use-mobile)
-drizzle/              # Schema + relations tracked with drizzle-kit
-types/                # Shared types for forms/submissions
+  auth/               # Session guards and role routing
+  supabase/           # Server and client Supabase factories
+  api/                # Client-side API wrappers
+
+drizzle/              # Schema and relations (drizzle-kit managed)
+types/                # Shared TypeScript types
 ```
 
-## Scripts & Quality Gates
+---
+
+## Screenshots
+
+> Screenshots coming soon.
+
+---
+
+
+# 日本語 / Japanese
+
+## Dream Docs　Mk. 2
+
+教育・管理用途向けの、安全なドキュメント提出ワークフローを管理するフルスタック Web アプリケーションです。
+
+---
+
+## 概要
+
+Dream Docs Mk.2（dd-mk2）は、エンドツーエンド暗号化のドキュメント提出プラットフォームの第2世代です。初代バージョン（`Dream Docs`）は、Next.js フロントエンドと、[Iced](https://github.com/iced-rs/iced) GUI クレートを使用した Rust言語 製のネイティブデスクトップ管理アプリを組み合わせた構成でした。機能的ではありましたが、2つのコードベースの保守は手間がかかり、ネイティブバイナリへの署名と配布は、Web ベースの管理ワークフローとしては過剰でした。今回のリライトでは、すべてを単一の Next.js アプリケーションに統合し、保守性の向上とセキュリティリスクの低減を実現しました。
+
+本バージョンは、Claude Code や GitHub Copilot を中心とするエージェント型コーディングツールを活用し、さまざまな MCP、エディタ、AI 支援ワークフローを試しながら開発されました。その結果、v1 と比較してより機能の充実した製品となっており、カスタムフォームビルダー、充実した管理ダッシュボード、改善された UI/UX を備えています。
+
+---
+
+## 主な機能
+
+- **カスタムフォームビルダー** — 複数セクションのフォームを作成し、フィールドタイプ（短文・長文・チェックボックス・ファイルアップロード）を自由に設定
+- **管理ダッシュボード** — フォーム・学生・プログラム・クラスを一元管理
+- **学生ダッシュボード** — 割り当てられたフォームの確認とドキュメントの提出
+- **ゼロトラストセキュリティ** — すべてのサーバーサイドルートでセッションとユーザーロールを毎回検証
+- **ロールベースアクセス制御** — 管理者と学生の独立したフローとルーティング強制
+- **ドキュメントアップロードワークフロー** — フォーム回答に紐づいたファイル提出
+- **ダークモード** — システム設定に連動したテーマ切り替え
+- **レスポンシブ UI** — モバイル対応のレイアウト
+
+---
+
+## 技術スタック
+
+| レイヤー | 技術 |
+|---|---|
+| フレームワーク | Next.js 15（App Router、RSC、Turbopack） |
+| 認証・ストレージ | Supabase |
+| データベース | Drizzle ORM 経由の PostgreSQL |
+| UI | Tailwind CSS、shadcn/ui、Radix UI |
+| アニメーション | Framer Motion |
+| 言語 | TypeScript |
+
+---
+
+## セットアップ
+
+1. **クローンとインストール**
 
 ```bash
-npm run dev    # Start the development server (Turbopack)
-npm run build  # Run Next.js production build
-npm run lint   # ESLint across your workspace
+git clone <repo-url>
+cd dd-mk2
+npm install
 ```
 
-You can add `npm run lint -- --fix` for auto-fixable problems, but avoid committing `.next` or generated JS files to version control—they should stay out of ESLint check paths via `.eslintignore`.
-
-## Future Work
-
-- **Document encryption**: Add `lib/encryption` to manage metadata, keys, and the eventual client-side encryption helpers so submissions never reach the server in plaintext.
-- **Submission viewer**: Build a dedicated admin view under `app/admin-dashboard/forms` or `/documents` where each encrypted submission can be inspected after fetching the key.
-- **Automation**: Create GitHub Actions that run `npm run lint` and `npm run build`, ensuring every push keeps the zero-trust guarantee intact.
-- **Developer onboarding**: Update this README with architecture diagrams or a short explainer video once the encryption layer is done.
-<a href="https://demo-nextjs-with-supabase.vercel.app/">
-<img alt="Next.js and Supabase Starter Kit - the fastest way to build apps with Next.js and Supabase" src="https://demo-nextjs-with-supabase.vercel.app/opengraph-image.png">
-  <h1 align="center">Next.js and Supabase Starter Kit</h1>
-</a>
-
-<p align="center">
- The fastest way to build apps with Next.js and Supabase
-</p>
-
-<p align="center">
-  <a href="#features"><strong>Features</strong></a> ·
-  <a href="#demo"><strong>Demo</strong></a> ·
-  <a href="#deploy-to-vercel"><strong>Deploy to Vercel</strong></a> ·
-  <a href="#clone-and-run-locally"><strong>Clone and run locally</strong></a> ·
-  <a href="#feedback-and-issues"><strong>Feedback and issues</strong></a>
-  <a href="#more-supabase-examples"><strong>More Examples</strong></a>
-</p>
-<br/>
-
-## Features
-
-- Works across the entire [Next.js](https://nextjs.org) stack
-  - App Router
-  - Pages Router
-  - Middleware
-  - Client
-  - Server
-  - It just works!
-- supabase-ssr. A package to configure Supabase Auth to use cookies
-- Password-based authentication block installed via the [Supabase UI Library](https://supabase.com/ui/docs/nextjs/password-based-auth)
-- Styling with [Tailwind CSS](https://tailwindcss.com)
-- Components with [shadcn/ui](https://ui.shadcn.com/)
-- Optional deployment with [Supabase Vercel Integration and Vercel deploy](#deploy-your-own)
-  - Environment variables automatically assigned to Vercel project
-
-## Demo
-
-You can view a fully working demo at [demo-nextjs-with-supabase.vercel.app](https://demo-nextjs-with-supabase.vercel.app/).
-
-## Deploy to Vercel
-
-Vercel deployment will guide you through creating a Supabase account and project.
-
-After installation of the Supabase integration, all relevant environment variables will be assigned to the project so the deployment is fully functioning.
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&project-name=nextjs-with-supabase&repository-name=nextjs-with-supabase&demo-title=nextjs-with-supabase&demo-description=This+starter+configures+Supabase+Auth+to+use+cookies%2C+making+the+user%27s+session+available+throughout+the+entire+Next.js+app+-+Client+Components%2C+Server+Components%2C+Route+Handlers%2C+Server+Actions+and+Middleware.&demo-url=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2F&external-id=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&demo-image=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2Fopengraph-image.png)
-
-The above will also clone the Starter kit to your GitHub, you can clone that locally and develop locally.
-
-If you wish to just develop locally and not deploy to Vercel, [follow the steps below](#clone-and-run-locally).
-
-## Clone and run locally
-
-1. You'll first need a Supabase project which can be made [via the Supabase dashboard](https://database.new)
-
-2. Create a Next.js app using the Supabase Starter template npx command
-
-   ```bash
-   npx create-next-app --example with-supabase with-supabase-app
-   ```
-
-   ```bash
-   yarn create next-app --example with-supabase with-supabase-app
-   ```
-
-   ```bash
-   pnpm create next-app --example with-supabase with-supabase-app
-   ```
-
-3. Use `cd` to change into the app's directory
-
-   ```bash
-   cd with-supabase-app
-   ```
-
-4. Rename `.env.example` to `.env.local` and update the following:
+2. **環境変数の設定** — `.env.local` を作成：
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=[INSERT SUPABASE PROJECT URL]
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=[INSERT SUPABASE PROJECT API PUBLISHABLE OR ANON KEY]
+NEXT_PUBLIC_SUPABASE_URL=<Supabase URL>
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<公開キー>
+DATABASE_URL=<PostgreSQL 接続文字列>
+SUPABASE_SERVICE_ROLE_KEY=<サービスロールキー>
 ```
 
-> [!NOTE]
-> This example uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which refers to Supabase's new **publishable** key format.
-> Both legacy **anon** keys and new **publishable** keys can be used with this variable name during the transition period. Supabase's dashboard may show `NEXT_PUBLIC_SUPABASE_ANON_KEY`; its value can be used in this example.
-> See the [full announcement](https://github.com/orgs/supabase/discussions/29260) for more information.
+3. **データベーススキーマの反映**
 
-Both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/\_?showConnect=true)
+```bash
+npx drizzle-kit push
+```
 
-5. You can now run the Next.js local development server:
+4. **開発サーバーの起動**
 
-   ```bash
-   npm run dev
-   ```
+```bash
+npm run dev
+```
 
-   The starter kit should now be running on [localhost:3000](http://localhost:3000/).
+[http://localhost:3000](http://localhost:3000) にアクセスし、Supabase の認証フローからログインしてください。
 
-6. This template comes with the default shadcn/ui style initialized. If you instead want other ui.shadcn styles, delete `components.json` and [re-install shadcn/ui](https://ui.shadcn.com/docs/installation/next)
+---
 
-> Check out [the docs for Local Development](https://supabase.com/docs/guides/getting-started/local-development) to also run Supabase locally.
+## プロジェクト構成
 
-## Feedback and issues
+```
+app/
+  admin-dashboard/    # 管理者 UI — フォーム・学生・プログラム・クラス
+  form-creator/       # 動的フォームビルダー
+  dashboard/          # 学生向けダッシュボード
+  auth/               # ログイン・認証確認フロー
+  api/                # API ルートハンドラ
 
-Please file feedback and issues over on the [Supabase GitHub org](https://github.com/supabase/supabase/issues/new/choose).
+components/
+  admin/              # 管理ダッシュボードコンポーネント
+  forms/              # フォームビルダー・レンダラー・ビューア
+  ui/                 # 共通 UI プリミティブ（shadcn ベース）
 
-## More Supabase examples
+lib/
+  auth/               # セッションガードとロールルーティング
+  supabase/           # サーバー／クライアント Supabase ファクトリ
+  api/                # クライアントサイド API ラッパー
 
-- [Next.js Subscription Payments Starter](https://github.com/vercel/nextjs-subscription-payments)
-- [Cookie-based Auth and the Next.js 13 App Router (free course)](https://youtube.com/playlist?list=PL5S4mPUpp4OtMhpnp93EFSo42iQ40XjbF)
-- [Supabase Auth and the Next.js App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
+drizzle/              # スキーマとリレーション（drizzle-kit 管理）
+types/                # 共通 TypeScript 型定義
+```
+
+---
+
+## スクリーンショット
+
+> スクリーンショットは近日公開予定です。
+
+---
