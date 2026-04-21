@@ -38,40 +38,6 @@ This version was built with the help of agentic coding tools — primarily Claud
 
 ---
 
-## Getting Started
-
-1. **Clone and install**
-
-```bash
-git clone <repo-url>
-cd dd-mk2
-pnpm install
-```
-
-2. **Configure environment variables** — create `.env.local`:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=<your-supabase-url>
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<your-publishable-key>
-DATABASE_URL=<your-postgres-connection-string>
-SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
-```
-
-3. **Push the database schema**
-
-```bash
-npx drizzle-kit push
-```
-
-4. **Start the dev server**
-
-```bash
-npm run dev
-```
-
-Navigate to [http://localhost:3000](http://localhost:3000) and log in via the Supabase auth flow.
-
----
 
 ## Project Structure
 
@@ -97,11 +63,6 @@ drizzle/              # Schema and relations (drizzle-kit managed)
 types/                # Shared TypeScript types
 ```
 
----
-
-## Screenshots
-
-> Screenshots coming soon.
 
 ---
 
@@ -148,40 +109,6 @@ Dream Docs Mk.2（dd-mk2）は、エンドツーエンド暗号化のドキュ�
 
 ---
 
-## セットアップ
-
-1. **クローンとインストール**
-
-```bash
-git clone <repo-url>
-cd dd-mk2
-npm install
-```
-
-2. **環境変数の設定** — `.env.local` を作成：
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=<Supabase URL>
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<公開キー>
-DATABASE_URL=<PostgreSQL 接続文字列>
-SUPABASE_SERVICE_ROLE_KEY=<サービスロールキー>
-```
-
-3. **データベーススキーマの反映**
-
-```bash
-npx drizzle-kit push
-```
-
-4. **開発サーバーの起動**
-
-```bash
-npm run dev
-```
-
-[http://localhost:3000](http://localhost:3000) にアクセスし、Supabase の認証フローからログインしてください。
-
----
 
 ## プロジェクト構成
 
